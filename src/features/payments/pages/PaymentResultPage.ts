@@ -24,17 +24,21 @@ export async function renderPaymentResultPage(ctx: RouteContext): Promise<void> 
     try {
       // Luôn đọc trạng thái thực tế từ service/máy chủ, KHÔNG suy ra từ URL!
       const { booking: bk, payment } = await paymentsService.checkPaymentStatus(bookingId);
+      if (payment.status === 'NOT_REQUIRED') {
+        ctx.navigate(`/don-dich-vu/${encodeURIComponent(bk.id)}`, { replace: true });
+        return;
+      }
 
       let icon = 'hourglass_top';
       let toneCls = 'bg-warning-bg text-on-warning-bg';
-      let heading = 'Đang chờ ngân hàng xác nhận';
-      let desc = 'Hệ thống chưa nhận được xác nhận khớp thanh toán từ SePay. Bạn có thể quay lại trang QR nếu đơn vẫn còn hạn giữ chỗ.';
+      let heading = 'Đơn đang chờ thanh toán';
+      let desc = payment.transferInstructions ? 'Chưa ghi nhận thanh toán. Vui lòng kiểm tra thông tin chuyển khoản trong thời hạn giữ chỗ.' : 'Chưa cấu hình nhận chuyển khoản. Bạn có thể xem trạng thái đơn trong thời hạn giữ chỗ.';
 
       if (bk.status === 'CONFIRMED' && payment.status === 'PAID') {
         icon = 'check_circle';
         toneCls = 'bg-success-bg text-on-success-bg';
         heading = 'Thanh toán thành công — Đơn đã xác nhận';
-        desc = 'Giao dịch SePay đã khớp với đơn dịch vụ của bạn. Thông tin đơn đã được lưu tại mục Đơn dịch vụ.';
+        desc = 'Máy chủ đã ghi nhận khoản thanh toán cho đơn dịch vụ. Thông tin đơn đã được lưu tại mục Đơn dịch vụ.';
       } else if (payment.status === 'NEEDS_REVIEW') {
         icon = 'warning';
         toneCls = 'bg-error-bg text-on-error-bg';
@@ -83,16 +87,16 @@ export async function renderPaymentResultPage(ctx: RouteContext): Promise<void> 
               <dd class="font-label text-on-surface tabular-nums">${formatVnd(payment.receivedAmountVnd)}</dd>
             </div>
             <div class="flex justify-between">
-              <dt class="text-text-secondary">Cập nhật từ máy chủ lúc</dt>
-              <dd class="font-label text-on-surface tabular-nums">${formatDateTimeVi(payment.updatedAt)}</dd>
+              <dt class="text-text-secondary">${payment.confirmedAt ? 'TripLoom xác nhận lúc' : 'Cập nhật từ máy chủ lúc'}</dt>
+              <dd class="font-label text-on-surface tabular-nums">${formatDateTimeVi(payment.confirmedAt ?? payment.updatedAt)}</dd>
             </div>
           </dl>
 
           <div class="flex flex-wrap items-center justify-center gap-space-3 pt-space-2">
             <a href="/don-dich-vu/${encodeURIComponent(bk.id)}" class="inline-flex items-center justify-center min-h-[44px] px-space-6 rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md">Xem chi tiết đơn</a>
             ${
-              bk.status === 'PENDING_PAYMENT'
-                ? `<a href="/thanh-toan/${encodeURIComponent(bk.id)}" class="inline-flex items-center justify-center min-h-[44px] px-space-4 rounded border border-primary text-primary hover:bg-primary-light font-label text-label-md">Quay lại trang QR</a>`
+              bk.status === 'PENDING_PAYMENT' && payment.status === 'PENDING'
+                ? `<a href="/thanh-toan/${encodeURIComponent(bk.id)}" class="inline-flex items-center justify-center min-h-[44px] px-space-4 rounded border border-primary text-primary hover:bg-primary-light font-label text-label-md">Xem trạng thái đơn</a>`
                 : ''
             }
             ${

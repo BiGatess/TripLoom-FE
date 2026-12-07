@@ -20,6 +20,8 @@ import {
   mockGetDestinationDetail,
   mockGetServiceDetail,
   mockListAdminReviews,
+  mockListCities,
+  mockCreateCity,
   mockListCategories,
   mockListDestinations,
   mockListFavorites,
@@ -95,6 +97,8 @@ export const mockAdapter: DataSourceAdapter = {
   getProfile: mockGetProfile,
   updateProfile: mockUpdateProfile,
 
+  listCities: mockListCities,
+  createCity: mockCreateCity,
   listCategories: mockListCategories,
   upsertCategory: mockUpsertCategory,
   listDestinations: mockListDestinations,

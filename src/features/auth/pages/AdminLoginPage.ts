@@ -162,7 +162,7 @@ export function renderAdminLoginPage(ctx: RouteContext): void {
     submitBtn.textContent = 'Đang xác thực quyền...';
 
     try {
-      const session = await authService.login({ email, password });
+      const session = await authService.login({ email, password, backoffice: true });
       if (!session.user || !canUserAccessBackoffice(session.user)) {
         await authService.logout();
         sessionStore.clear();

@@ -87,17 +87,19 @@ export interface DataSourceAdapter {
   updateProfile(req: UpdateProfileRequest): Promise<UserProfile>;
 
   // Catalog (Public & Admin)
-  listCategories(params?: { query?: string; includeHidden?: boolean; page?: number; pageSize?: number }): Promise<PaginatedCategories>;
+  listCities(): Promise<string[]>;
+  createCity(name: string): Promise<{ name: string }>;
+  listCategories(params?: { city?: string; query?: string; includeHidden?: boolean; page?: number; pageSize?: number }): Promise<PaginatedCategories>;
   upsertCategory(id: string | null, req: UpsertCategoryRequest): Promise<Category>;
   listDestinations(params?: DestinationFilterParams): Promise<PaginatedDestinations>;
   getDestinationDetail(id: string, options?: { includeHiddenForAdmin?: boolean }): Promise<DestinationDetailResponse>;
   upsertDestination(id: string | null, req: UpsertDestinationRequest): Promise<Destination>;
-  toggleDestinationStatus(id: string, status: ActiveStatus): Promise<Destination>;
+  toggleDestinationStatus(id: string, status: ActiveStatus, expectedVersion?: number): Promise<Destination>;
   listServices(params?: ServiceFilterParams): Promise<PaginatedServices>;
   getServiceDetail(id: string, options?: { includeHiddenForAdmin?: boolean }): Promise<TravelService>;
   checkServiceAvailability(serviceId: string, serviceDate: string): Promise<ServiceAvailability>;
   upsertService(id: string | null, req: UpsertServiceRequest): Promise<TravelService>;
-  toggleServiceStatus(id: string, status: ActiveStatus): Promise<TravelService>;
+  toggleServiceStatus(id: string, status: ActiveStatus, expectedVersion?: number): Promise<TravelService>;
 
   // Favorites & Reviews
   listFavorites(): Promise<Destination[]>;
@@ -122,7 +124,7 @@ export interface DataSourceAdapter {
     action: 'MOVE_UP' | 'MOVE_DOWN' | 'DELETE',
     expectedVersion: number,
   ): Promise<Itinerary>;
-  previewRegenerateDay(itineraryId: string, dayNumber: number, prompt: string): Promise<RegenerateDayPreview>;
+  previewRegenerateDay(itineraryId: string, dayNumber: number, prompt: string, expectedVersion?: number): Promise<RegenerateDayPreview>;
   applyRegeneratedDay(
     itineraryId: string,
     dayNumber: number,
@@ -130,12 +132,12 @@ export interface DataSourceAdapter {
     expectedVersion: number,
   ): Promise<Itinerary>;
   saveItinerary(itineraryId: string, expectedVersion: number, title?: string): Promise<Itinerary>;
-  discardItineraryChanges(itineraryId: string): Promise<Itinerary>;
+  discardItineraryChanges(itineraryId: string, expectedVersion: number): Promise<Itinerary>;
   cloneItinerary(itineraryId: string, req: CloneItineraryRequest): Promise<Itinerary>;
-  deleteItinerary(itineraryId: string): Promise<void>;
+  deleteItinerary(itineraryId: string, expectedVersion: number): Promise<void>;
   listConversations(): Promise<ChatConversation[]>;
   createConversation(itineraryId?: string | null): Promise<ChatConversation>;
-  sendChatMessage(conversationId: string, content: string): Promise<ChatConversation>;
+  sendChatMessage(conversationId: string, content: string, clientMessageId?: string): Promise<ChatConversation>;
   retryChatMessage(conversationId: string, failedUserMessageId: string): Promise<ChatConversation>;
 
   // Bookings & Payments
@@ -152,7 +154,7 @@ export interface DataSourceAdapter {
   listAdminPaymentEvents(params?: PaymentEventFilterParams): Promise<PaginatedPaymentEvents>;
   getAdminPaymentEventDetail(
     eventId: string,
-  ): Promise<{ event: SePayEvent; payment: PaymentRecord | null; booking: Booking | null; canReconcile: boolean }>;
+  ): Promise<{ event: SePayEvent; payment: PaymentRecord | null; booking: Booking | null; canReconcile: boolean; canConfirmPaid: boolean }>;
   reconcilePaymentEvent(eventId: string, req: ReconcileEventRequest): Promise<SePayEvent>;
 
   // Backoffice Dashboard, Staff & Audit

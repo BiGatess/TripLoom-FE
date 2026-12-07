@@ -1,5 +1,5 @@
 import type { RouteContext } from '@/app/router';
-import { toUserErrorMessage } from '@/api/errors';
+import { isAppError, toUserErrorMessage } from '@/api/errors';
 import type { Review, ReviewStatus } from '@/api/contracts';
 import { reviewsService } from '@/features/reviews/reviews.service';
 import { renderBackofficeShell } from '@/layouts/backoffice/BackofficeShell';
@@ -19,7 +19,7 @@ export async function renderReviewModerationPage(ctx: RouteContext): Promise<voi
   const main = renderBackofficeShell({
     container: ctx.container,
     activeNav: 'reviews',
-    breadcrumbs: [{ label: 'Quản trị', href: '/quan-tri' }, { label: 'Kiểm duyệt đánh giá' }],
+    breadcrumbs: [{ label: 'Quản trị', href: '/admin' }, { label: 'Kiểm duyệt đánh giá' }],
     contentHtml: `
       <div>
         <h1 class="font-headline text-headline-lg text-on-surface">Kiểm duyệt đánh giá</h1>
@@ -116,7 +116,7 @@ export async function renderReviewModerationPage(ctx: RouteContext): Promise<voi
           btn.disabled = true;
           btn.textContent = 'Đang lưu...';
           try {
-            await reviewsService.moderateReview(rv.id, { status: nextStatus, reason });
+            await reviewsService.moderateReview(rv.id, { status: nextStatus, reason, expectedUpdatedAt: rv.updatedAt });
             close();
             showToast(`Đã cập nhật trạng thái đánh giá ${rv.id}.`, 'success');
             await load();
@@ -125,6 +125,7 @@ export async function renderReviewModerationPage(ctx: RouteContext): Promise<voi
               alertEl.textContent = toUserErrorMessage(err);
               alertEl.classList.remove('hidden');
             }
+            if (isAppError(err) && err.code === 'CONFLICT') await load();
             btn.disabled = false;
             btn.textContent = 'Lưu quyết định';
           }

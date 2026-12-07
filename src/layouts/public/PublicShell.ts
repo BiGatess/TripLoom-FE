@@ -13,7 +13,7 @@ export interface PublicShellOptions {
 
 export function renderPublicShell(opts: PublicShellOptions): HTMLElement {
   const user = sessionStore.user;
-  const workspaceHref = canUserAccessBackoffice(user) ? '/quan-tri' : '/ca-nhan';
+  const workspaceHref = canUserAccessBackoffice(user) ? '/admin' : '/ca-nhan';
   const workspaceLabel = canUserAccessBackoffice(user) ? 'Khu quản trị' : 'Không gian cá nhân';
 
   opts.container.innerHTML = `

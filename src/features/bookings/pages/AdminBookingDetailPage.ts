@@ -19,8 +19,8 @@ export async function renderAdminBookingDetailPage(ctx: RouteContext): Promise<v
     container: ctx.container,
     activeNav: 'bookings',
     breadcrumbs: [
-      { label: 'Quản trị', href: '/quan-tri' },
-      { label: 'Booking', href: '/quan-tri/booking' },
+      { label: 'Quản trị', href: '/admin' },
+      { label: 'Booking', href: '/admin/bookings' },
       { label: bookingId },
     ],
     contentHtml: `<div id="a08Root">${renderLoadingSkeleton(2)}</div>`,
@@ -37,7 +37,7 @@ export async function renderAdminBookingDetailPage(ctx: RouteContext): Promise<v
         <div class="flex flex-col gap-space-6">
           <div class="flex flex-wrap items-center justify-between gap-space-4">
             <div class="flex flex-col gap-space-2">
-              <a href="/quan-tri/booking" class="tl-back-btn self-start">
+              <a href="/admin/bookings" class="tl-back-btn self-start">
                 <span class="tl-back-icon" aria-hidden="true">
                   <span class="material-symbols-outlined text-[16px]">arrow_back</span>
                 </span>
@@ -52,7 +52,7 @@ export async function renderAdminBookingDetailPage(ctx: RouteContext): Promise<v
             <div class="flex flex-wrap gap-space-2">
               ${
                 isAdmin
-                  ? `<a href="/quan-tri/nhat-ky?targetId=${encodeURIComponent(bk.id)}" class="min-h-[44px] px-space-4 rounded border border-border bg-surface text-on-surface hover:bg-surface-muted font-label text-label-md inline-flex items-center gap-1"><span class="material-symbols-outlined text-[18px]">history</span>Nhật ký đơn</a>`
+                  ? `<a href="/admin/audit-logs?targetId=${encodeURIComponent(bk.id)}" class="min-h-[44px] px-space-4 rounded border border-border bg-surface text-on-surface hover:bg-surface-muted font-label text-label-md inline-flex items-center gap-1"><span class="material-symbols-outlined text-[18px]">history</span>Nhật ký đơn</a>`
                   : ''
               }
               <button type="button" id="a08CancelBtn" ${!bk.canStaffCancel ? 'disabled' : ''} class="min-h-[44px] px-space-4 rounded border border-error text-error hover:bg-error-bg disabled:opacity-40 disabled:cursor-not-allowed font-label text-label-md">
@@ -124,7 +124,7 @@ export async function renderAdminBookingDetailPage(ctx: RouteContext): Promise<v
                          <div class="flex justify-between"><dt class="text-text-secondary">Dự kiến</dt><dd class="font-label tabular-nums">${formatVnd(payment.expectedAmountVnd)}</dd></div>
                          <div class="flex justify-between"><dt class="text-text-secondary">Đã nhận</dt><dd class="font-label tabular-nums">${formatVnd(payment.receivedAmountVnd)}</dd></div>
                        </dl>
-                       <a href="/quan-tri/thanh-toan" class="font-label text-label-md text-primary hover:underline">Mở danh sách Thanh toán &amp; SePay</a>
+                       <a href="/admin/payments" class="font-label text-label-md text-primary hover:underline">Mở danh sách Thanh toán &amp; SePay</a>
                      </section>`
                   : `<section class="bg-surface border border-border rounded-xl p-space-4 text-body-md text-text-secondary">Tài khoản hiện tại không có quyền xem chi tiết payment.</section>`
               }

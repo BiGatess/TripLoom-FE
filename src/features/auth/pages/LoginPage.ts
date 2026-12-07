@@ -1,4 +1,5 @@
 import type { RouteContext } from '@/app/router';
+import { appEnv } from '@/config/env';
 import { resolvePostLoginDestination } from '@/app/route-guards';
 import { sessionStore } from '@/app/session-store';
 import { isAppError, toUserErrorMessage } from '@/api/errors';
@@ -150,7 +151,8 @@ export function renderLoginPage(ctx: RouteContext): void {
       const session = await authService.login({ email, password });
       sessionStore.setSession(session);
       showToast(`Chào mừng ${session.user?.displayName ?? ''} quay trở lại TripLoom!`, 'success');
-      const target = session.user ? resolvePostLoginDestination(session.user, redirectParam) : '/';
+      const defaultRedirect = appEnv.dataSource === 'api' ? '/ca-nhan/ho-so' : null;
+      const target = session.user ? resolvePostLoginDestination(session.user, redirectParam || defaultRedirect) : '/';
       ctx.navigate(target, { replace: true });
     } catch (err) {
       if (isAppError(err)) {

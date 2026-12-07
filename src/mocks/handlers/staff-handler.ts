@@ -12,7 +12,7 @@ import type {
   UpdateStaffPermissionsRequest,
   UpdateStaffRequest,
 } from '@/api/contracts';
-import { STAFF_PERMISSION_GROUPS, type StaffPermissionCode } from '@/config/constants';
+import { OTP_RULES, STAFF_PERMISSION_GROUPS, type StaffPermissionCode } from '@/config/constants';
 import { isValidEmail, validateReason, validateStaffCode } from '@/shared/utils/validation';
 import { getMockNowMs, loadMockDb, mutateMockDb, simulateDelay } from '@/mocks/storage/mock-db';
 import {
@@ -92,7 +92,7 @@ export async function mockGetBackofficeDashboard(): Promise<BackofficeDashboardS
         badgeLabel: 'Chờ thanh toán',
         badgeTone: 'warning',
         actionLabel: 'Xem đơn',
-        href: `/quan-tri/booking/${firstBk.id}`,
+        href: `/admin/bookings/${firstBk.id}`,
         requiredPermission: 'STAFF_BOOKING',
       });
     }
@@ -107,7 +107,7 @@ export async function mockGetBackofficeDashboard(): Promise<BackofficeDashboardS
         badgeLabel: 'Cần đối soát',
         badgeTone: 'error',
         actionLabel: isAdmin ? 'Đối soát' : 'Xem chi tiết',
-        href: `/quan-tri/giao-dich/${firstEv.id}`,
+        href: `/admin/transactions/${firstEv.id}`,
         requiredPermission: 'STAFF_PAYMENT_VIEW',
       });
     }
@@ -122,7 +122,7 @@ export async function mockGetBackofficeDashboard(): Promise<BackofficeDashboardS
         badgeLabel: 'Chờ duyệt',
         badgeTone: 'info',
         actionLabel: 'Xử lý',
-        href: '/quan-tri/danh-gia',
+        href: '/admin/reviews',
         requiredPermission: 'STAFF_REVIEW',
       });
     }
@@ -137,7 +137,7 @@ export async function mockGetBackofficeDashboard(): Promise<BackofficeDashboardS
         badgeLabel: 'Chờ kích hoạt',
         badgeTone: 'warning',
         actionLabel: 'Xem chi tiết',
-        href: `/quan-tri/nhan-vien/${firstStf.id}`,
+        href: `/admin/staff/${firstStf.id}`,
         requiredPermission: 'ADMIN_ONLY',
       });
     }
@@ -375,7 +375,7 @@ export async function mockCreateStaff(
 
     // Tạo nhân viên ở trạng thái INVITED (không tạo mật khẩu thay cho nhân viên)
     let emailDeliveryStatus: StaffMember['emailDeliveryStatus'] = 'SENT';
-    let emailDeliveryMessage = `Email kích hoạt đã gửi tới ${email} (mã 6 số hiệu lực 5 phút).`;
+    let emailDeliveryMessage = `Email kích hoạt đã gửi tới ${email} (mã 6 số hiệu lực ${OTP_RULES.expiresInSeconds / 60} phút).`;
     let otpState: OtpChallengeState | null = null;
     let lastActivationSentAt: string | null = nowIso;
 

@@ -1,6 +1,6 @@
 import type { RouteContext } from '@/app/router';
 import { sessionStore } from '@/app/session-store';
-import { toUserErrorMessage } from '@/api/errors';
+import { isAppError, toUserErrorMessage } from '@/api/errors';
 import { bookingsService } from '@/features/bookings/bookings.service';
 import { itinerariesService } from '@/features/itineraries/itineraries.service';
 import { renderMemberShell } from '@/layouts/member/MemberShell';
@@ -20,20 +20,7 @@ export async function renderMemberDashboardPage(ctx: RouteContext): Promise<void
 
   const root = main.querySelector<HTMLElement>('#memberDashRoot')!;
 
-  const load = async () => {
-    root.innerHTML = renderLoadingSkeleton(2);
-    try {
-      const [itRes, bkRes] = await Promise.all([
-        itinerariesService.listMyItineraries({ page: 1, pageSize: 4 }),
-        bookingsService.listMyBookings({ page: 1, pageSize: 4 }),
-      ]);
-
-      const attentionBookings = bkRes.items.filter(
-        (b) => b.status === 'PENDING_PAYMENT' || b.paymentStatus === 'NEEDS_REVIEW',
-      );
-      const displayBookings = attentionBookings.length > 0 ? attentionBookings : bkRes.items.slice(0, 2);
-
-      root.innerHTML = `
+  root.innerHTML = `
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-4">
           <div>
             <h1 class="font-headline text-headline-lg text-on-surface">Chào ${escapeHtml(user.displayName)}</h1>
@@ -51,8 +38,27 @@ export async function renderMemberDashboardPage(ctx: RouteContext): Promise<void
             <h2 class="font-headline text-headline-md text-on-surface">Chuyến đi gần đây</h2>
             <a href="/lich-trinh-cua-toi" class="font-label text-label-md text-primary hover:underline">Xem tất cả</a>
           </div>
-          ${
-            itRes.items.length === 0
+          <div id="recentTrips">${renderLoadingSkeleton(1)}</div>
+        </section>
+
+        <!-- Bookings Needing Attention -->
+        <section class="flex flex-col gap-space-4">
+          <div class="flex items-center justify-between">
+            <h2 class="font-headline text-headline-md text-on-surface">Đơn dịch vụ cần chú ý</h2>
+            <a href="/don-dich-vu" class="font-label text-label-md text-primary hover:underline">Tất cả đơn</a>
+          </div>
+          <div id="recentBookings">${renderLoadingSkeleton(1)}</div>
+        </section>
+      `;
+
+  const trips = root.querySelector<HTMLElement>('#recentTrips')!;
+  const bookings = root.querySelector<HTMLElement>('#recentBookings')!;
+
+  const loadTrips = async () => {
+    trips.innerHTML = renderLoadingSkeleton(1);
+    try {
+      const itRes = await itinerariesService.listMyItineraries({ page: 1, pageSize: 4 });
+      trips.innerHTML = itRes.items.length === 0
               ? renderEmptyState({
                   icon: 'map',
                   title: 'Bạn chưa lưu lịch trình nào',
@@ -82,18 +88,20 @@ export async function renderMemberDashboardPage(ctx: RouteContext): Promise<void
                   `,
                     )
                     .join('')}
-                </div>`
-          }
-        </section>
+                </div>`;
+    } catch (err) {
+      trips.innerHTML = renderErrorBanner(toUserErrorMessage(err), 'retryTrips');
+      trips.querySelector('#retryTrips')?.addEventListener('click', loadTrips);
+    }
+  };
 
-        <!-- Bookings Needing Attention -->
-        <section class="flex flex-col gap-space-4">
-          <div class="flex items-center justify-between">
-            <h2 class="font-headline text-headline-md text-on-surface">Đơn dịch vụ cần chú ý</h2>
-            <a href="/don-dich-vu" class="font-label text-label-md text-primary hover:underline">Tất cả đơn</a>
-          </div>
-          ${
-            displayBookings.length === 0
+  const loadBookings = async () => {
+    bookings.innerHTML = renderLoadingSkeleton(1);
+    try {
+      const result = await bookingsService.listMyBookings({ page: 1, pageSize: 4 });
+      const attention = result.items.filter(b => b.status === 'PENDING_PAYMENT' || b.paymentStatus === 'NEEDS_REVIEW');
+      const displayBookings = attention.length ? attention : result.items.slice(0, 2);
+      bookings.innerHTML = displayBookings.length === 0
               ? renderEmptyState({
                   icon: 'receipt_long',
                   title: 'Chưa có đơn dịch vụ nào',
@@ -131,23 +139,22 @@ export async function renderMemberDashboardPage(ctx: RouteContext): Promise<void
                   `,
                     )
                     .join('')}
-                </div>`
-          }
-        </section>
-      `;
-
-      const timer = window.setInterval(() => {
-        root.querySelectorAll<HTMLElement>('[data-dash-countdown]').forEach((el) => {
-          const sec = secondsRemaining(el.dataset.dashCountdown);
-          el.textContent = sec > 0 ? `Còn lại: ${formatCountdownMmSs(sec)}` : 'Đã hết hạn giữ chỗ';
-        });
-      }, 1000);
-      ctx.onCleanup(() => window.clearInterval(timer));
+                </div>`;
     } catch (err) {
-      root.innerHTML = renderErrorBanner(toUserErrorMessage(err), 'retryDashBtn');
-      root.querySelector('#retryDashBtn')?.addEventListener('click', () => void load());
+      const message = isAppError(err) && err.status === 404
+        ? 'Chức năng đặt dịch vụ hiện chưa khả dụng.'
+        : toUserErrorMessage(err);
+      bookings.innerHTML = renderErrorBanner(message, 'retryBookings');
+      bookings.querySelector('#retryBookings')?.addEventListener('click', loadBookings);
     }
   };
 
-  await load();
+  const timer = window.setInterval(() => {
+    bookings.querySelectorAll<HTMLElement>('[data-dash-countdown]').forEach(el => {
+      const sec = secondsRemaining(el.dataset.dashCountdown);
+      el.textContent = sec > 0 ? `Còn lại: ${formatCountdownMmSs(sec)}` : 'Đã hết hạn giữ chỗ';
+    });
+  }, 1000);
+  ctx.onCleanup(() => window.clearInterval(timer));
+  await Promise.all([loadTrips(), loadBookings()]);
 }

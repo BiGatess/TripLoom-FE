@@ -49,7 +49,7 @@ export function renderMemberShell(opts: MemberShellOptions): HTMLElement {
   }).join('');
 
   const backofficeShortcut = canUserAccessBackoffice(user)
-    ? `<a href="/quan-tri" class="min-h-[44px] px-3 rounded-lg flex items-center gap-3 font-label text-label-md text-primary border border-primary/30 bg-primary-light/50 hover:bg-primary-light mt-3 no-underline">
+    ? `<a href="/admin" class="min-h-[44px] px-3 rounded-lg flex items-center gap-3 font-label text-label-md text-primary border border-primary/30 bg-primary-light/50 hover:bg-primary-light mt-3 no-underline">
          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">admin_panel_settings</span>
          <span>Chuyển khu quản trị</span>
        </a>`

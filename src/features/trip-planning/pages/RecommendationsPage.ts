@@ -31,16 +31,19 @@ export async function renderRecommendationsPage(ctx: RouteContext): Promise<void
     return;
   }
 
+  let disposed = false;
+  ctx.onCleanup(() => { disposed = true; });
   let selectedIds = new Set<string>();
 
   const load = async () => {
     root.innerHTML = renderLoadingSkeleton(3);
     try {
       const data = await tripPlanningService.getRecommendations(draftRequestId);
+      if (disposed) return;
       const { request, recommendations } = data;
       selectedIds = new Set(recommendations.slice(0, 4).map((r) => r.destination.id));
 
-      const editCriteriaHref = `/lap-lich-trinh?region=${encodeURIComponent(request.region)}&startDate=${encodeURIComponent(request.startDate)}&days=${request.daysCount}&guests=${request.partySize}&budget=${request.budgetVnd}`;
+      const editCriteriaHref = `/lap-lich-trinh?draft_request=${encodeURIComponent(request.id)}`;
 
       root.innerHTML = `
         <!-- Trip Summary Header -->
@@ -78,7 +81,7 @@ export async function renderRecommendationsPage(ctx: RouteContext): Promise<void
             ? renderEmptyState({
                 icon: 'location_searching',
                 title: 'Chưa có địa điểm phù hợp trong danh mục nội bộ',
-                description: 'Khu vực hoặc tiêu chí hiện tại chưa có địa điểm công khai. Hãy chọn Đà Nẵng hoặc Hội An để trải nghiệm đầy đủ dữ liệu mẫu.',
+                description: 'Khu vực hoặc tiêu chí hiện tại chưa có địa điểm công khai. Hãy đổi khu vực hoặc tiêu chí chuyến đi.',
                 actionHref: editCriteriaHref,
                 actionLabel: 'Đổi tiêu chí chuyến đi',
               })
@@ -144,6 +147,7 @@ export async function renderRecommendationsPage(ctx: RouteContext): Promise<void
             draftRequestId,
             picks.length > 0 ? picks : undefined,
           );
+          if (disposed) return;
           showToast('Đã tạo bản nháp lịch trình. Hãy kiểm tra và bấm "Lưu lịch trình" khi sẵn sàng.', 'success');
           ctx.navigate(`/lich-trinh/nhap/${encodeURIComponent(draft.id)}`);
         } catch (err) {

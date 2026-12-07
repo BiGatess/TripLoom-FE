@@ -23,8 +23,8 @@ export const itinerariesService = {
     expectedVersion: number,
   ): Promise<Itinerary> =>
     getDataSource().reorderOrDeleteActivity(itineraryId, dayNumber, activityId, action, expectedVersion),
-  previewRegenerateDay: (itineraryId: string, dayNumber: number, prompt: string): Promise<RegenerateDayPreview> =>
-    getDataSource().previewRegenerateDay(itineraryId, dayNumber, prompt),
+  previewRegenerateDay: (itineraryId: string, dayNumber: number, prompt: string, expectedVersion?: number): Promise<RegenerateDayPreview> =>
+    getDataSource().previewRegenerateDay(itineraryId, dayNumber, prompt, expectedVersion),
   applyRegeneratedDay: (
     itineraryId: string,
     dayNumber: number,
@@ -33,9 +33,9 @@ export const itinerariesService = {
   ): Promise<Itinerary> => getDataSource().applyRegeneratedDay(itineraryId, dayNumber, activities, expectedVersion),
   saveItinerary: (itineraryId: string, expectedVersion: number, title?: string): Promise<Itinerary> =>
     getDataSource().saveItinerary(itineraryId, expectedVersion, title),
-  discardChanges: (itineraryId: string): Promise<Itinerary> =>
-    getDataSource().discardItineraryChanges(itineraryId),
+  discardChanges: (itineraryId: string, expectedVersion: number): Promise<Itinerary> =>
+    getDataSource().discardItineraryChanges(itineraryId, expectedVersion),
   cloneItinerary: (itineraryId: string, req: CloneItineraryRequest): Promise<Itinerary> =>
     getDataSource().cloneItinerary(itineraryId, req),
-  deleteItinerary: (itineraryId: string): Promise<void> => getDataSource().deleteItinerary(itineraryId),
+  deleteItinerary: (itineraryId: string, expectedVersion: number): Promise<void> => getDataSource().deleteItinerary(itineraryId, expectedVersion),
 };

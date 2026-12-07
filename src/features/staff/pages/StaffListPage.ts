@@ -23,14 +23,14 @@ export async function renderStaffListPage(ctx: RouteContext): Promise<void> {
   const main = renderBackofficeShell({
     container: ctx.container,
     activeNav: 'staff',
-    breadcrumbs: [{ label: 'Quản trị', href: '/quan-tri' }, { label: 'Nhân viên' }],
+    breadcrumbs: [{ label: 'Quản trị', href: '/admin' }, { label: 'Nhân viên' }],
     contentHtml: `
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-4">
         <div>
           <h1 class="font-headline text-headline-lg text-on-surface">Quản lý nhân viên</h1>
           <p class="font-body text-body-md text-text-secondary">Quản trị tài khoản nhân viên vận hành, nhóm quyền nghiệp vụ và trạng thái kích hoạt. Chỉ Quản trị viên được truy cập.</p>
         </div>
-        <a href="/quan-tri/nhan-vien/them" class="inline-flex items-center justify-center gap-space-2 min-h-[44px] px-space-6 rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md">
+        <a href="/admin/staff/new" class="inline-flex shrink-0 items-center justify-center whitespace-nowrap gap-space-2 min-h-[44px] px-space-6 rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md">
           <span class="material-symbols-outlined text-[20px]">person_add</span>
           <span>Thêm nhân viên</span>
         </a>
@@ -74,7 +74,7 @@ export async function renderStaffListPage(ctx: RouteContext): Promise<void> {
             icon: 'badge',
             title: 'Không có nhân viên phù hợp',
             description: 'Thử thay đổi bộ lọc hoặc tạo tài khoản nhân viên mới.',
-            actionHref: '/quan-tri/nhan-vien/them',
+            actionHref: '/admin/staff/new',
             actionLabel: 'Thêm nhân viên',
           }),
         );
@@ -86,14 +86,14 @@ export async function renderStaffListPage(ctx: RouteContext): Promise<void> {
         `<div class="bg-surface border border-border rounded-xl shadow-sm overflow-hidden">
           <div class="table-scroll-wrap">
             <table class="w-full text-left border-collapse min-w-[900px]">
-              <thead class="bg-surface-muted border-b border-border font-label text-label-sm text-text-secondary">
+              <thead class="bg-surface-muted border-b border-border font-label text-label-sm text-text-secondary whitespace-nowrap">
                 <tr>
-                  <th class="px-space-4 py-space-3">Mã NV</th>
-                  <th class="px-space-4 py-space-3">Họ tên &amp; Email</th>
+                  <th class="w-px px-space-4 py-space-3">Mã NV</th>
+                  <th class="w-[23%] min-w-[12rem] px-space-4 py-space-3">Họ tên &amp; Email</th>
                   <th class="px-space-4 py-space-3">Nhóm quyền được cấp</th>
-                  <th class="px-space-4 py-space-3">Trạng thái</th>
-                  <th class="px-space-4 py-space-3">Ngày tạo</th>
-                  <th class="px-space-4 py-space-3 text-right">Thao tác</th>
+                  <th class="w-px px-space-4 py-space-3">Trạng thái</th>
+                  <th class="w-px px-space-4 py-space-3">Ngày tạo</th>
+                  <th class="w-px px-space-4 py-space-3 text-right">Thao tác</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-border font-body text-body-md">
@@ -101,31 +101,31 @@ export async function renderStaffListPage(ctx: RouteContext): Promise<void> {
                   .map(
                     (s) => `
                   <tr class="hover:bg-background">
-                    <td class="px-space-4 py-space-3 font-label text-primary tabular-nums">${escapeHtml(s.staffCode)}</td>
+                    <td class="px-space-4 py-space-3 whitespace-nowrap font-label text-primary tabular-nums">${escapeHtml(s.staffCode)}</td>
                     <td class="px-space-4 py-space-3">
                       <p class="font-label text-on-surface">${escapeHtml(s.fullName)}</p>
-                      <p class="text-label-sm text-text-secondary">${escapeHtml(s.email)}</p>
+                      <p class="mt-1 text-label-sm text-text-secondary [overflow-wrap:anywhere]">${escapeHtml(s.email)}</p>
                     </td>
                     <td class="px-space-4 py-space-3">
-                      <div class="flex flex-wrap gap-1">
+                      <div class="flex flex-wrap gap-x-1.5 gap-y-1">
                         ${
                           s.permissions.length === 0
                             ? `<span class="text-label-sm text-text-secondary">Chưa gán quyền</span>`
                             : s.permissions
                                 .map(
                                   (p) =>
-                                    `<span class="px-space-2 py-0.5 rounded-full bg-primary-light text-primary font-label text-label-sm">${escapeHtml(permLabel(p))}</span>`,
+                                    `<span class="whitespace-nowrap px-space-2 py-0.5 rounded-full bg-primary-light text-primary font-label text-label-sm">${escapeHtml(permLabel(p))}</span>`,
                                 )
                                 .join('')
                         }
                       </div>
                     </td>
                     <td class="px-space-4 py-space-3">${renderStaffStatusBadge(s.status)}</td>
-                    <td class="px-space-4 py-space-3 text-text-secondary tabular-nums">${formatDateVi(s.createdAt)}</td>
+                    <td class="px-space-4 py-space-3 whitespace-nowrap text-text-secondary tabular-nums">${formatDateVi(s.createdAt)}</td>
                     <td class="px-space-4 py-space-3 text-right">
-                      <div class="inline-flex items-center gap-space-2">
-                        <a href="/quan-tri/nhan-vien/${encodeURIComponent(s.id)}" class="min-h-[40px] px-space-3 rounded border border-primary text-primary hover:bg-primary-light font-label text-label-sm inline-flex items-center">Chi tiết</a>
-                        <a href="/quan-tri/nhat-ky?targetId=${encodeURIComponent(s.id)}" class="min-h-[40px] px-space-3 rounded border border-border text-on-surface hover:bg-surface-muted font-label text-label-sm inline-flex items-center">Nhật ký</a>
+                      <div class="inline-flex w-max items-center whitespace-nowrap gap-space-2">
+                        <a href="/admin/staff/${encodeURIComponent(s.id)}" class="min-h-[40px] px-space-3 rounded border border-primary text-primary hover:bg-primary-light font-label text-label-sm inline-flex items-center">Chi tiết</a>
+                        <a href="/admin/audit-logs?targetId=${encodeURIComponent(s.id)}" class="min-h-[40px] px-space-3 rounded border border-border text-on-surface hover:bg-surface-muted font-label text-label-sm inline-flex items-center">Nhật ký</a>
                       </div>
                     </td>
                   </tr>

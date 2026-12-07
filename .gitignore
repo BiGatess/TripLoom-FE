@@ -29,3 +29,14 @@ desktop.ini
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Local credentials, database exports and generated files
+*.sql
+*.dump
+*.backup
+*.sqlite3
+*.pem
+*.key
+*.p12
+*.pfx
+.venv/

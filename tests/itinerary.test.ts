@@ -76,7 +76,7 @@ describe('Itinerary draft/save, partial regeneration, version conflict & delete 
     ).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
 
     // Xóa LT001 -> CONV001 vẫn tồn tại nhưng itineraryLinked = false
-    await itinerariesService.deleteItinerary('LT001');
+    await itinerariesService.deleteItinerary('LT001', lt001.version);
     const convs = await chatService.listConversations();
     const conv1 = convs.find((c) => c.id === 'CONV001');
     expect(conv1).toBeDefined();
@@ -100,7 +100,7 @@ describe('Itinerary draft/save, partial regeneration, version conflict & delete 
     expect(savedRow.days[0]!.activities[0]!.destinationId).toBe('DN002'); // Ngũ Hành Sơn gốc
 
     // Nếu người dùng bấm Khôi phục bản đã lưu -> hủy thay đổi nháp
-    const discarded = await itinerariesService.discardChanges('LT001');
+    const discarded = await itinerariesService.discardChanges('LT001', afterApply.version);
     expect(discarded.hasUnsavedChanges).toBe(false);
     expect(discarded.days[0]!.activities.length).toBe(originalDay1Count);
     expect(discarded.days[0]!.activities[0]!.destinationId).toBe('DN002');

@@ -20,8 +20,8 @@ export async function renderAdminPaymentDetailPage(ctx: RouteContext): Promise<v
     container: ctx.container,
     activeNav: 'payments',
     breadcrumbs: [
-      { label: 'Quản trị', href: '/quan-tri' },
-      { label: 'Thanh toán & đối soát', href: '/quan-tri/thanh-toan' },
+      { label: 'Quản trị', href: '/admin' },
+      { label: 'Thanh toán & đối soát', href: '/admin/payments' },
       { label: eventId },
     ],
     contentHtml: `<div id="a11Root">${renderLoadingSkeleton(2)}</div>`,
@@ -32,14 +32,8 @@ export async function renderAdminPaymentDetailPage(ctx: RouteContext): Promise<v
   const load = async () => {
     root.innerHTML = renderLoadingSkeleton(2);
     try {
-      const { event: ev, payment, booking, canReconcile } = await paymentsService.getAdminPaymentEventDetail(eventId);
+      const { event: ev, payment, booking, canReconcile, canConfirmPaid } = await paymentsService.getAdminPaymentEventDetail(eventId);
       const isFinalized = ev.status === 'MATCHED' || ev.status === 'RESOLVED' || ev.status === 'IGNORED';
-      const canConfirmPaid =
-        Boolean(booking && payment) &&
-        booking!.status === 'PENDING_PAYMENT' &&
-        new Date(booking!.expiresAt).getTime() > Date.now() &&
-        ev.amountReceivedVnd === payment!.expectedAmountVnd;
-
       root.innerHTML = `
         <div class="flex flex-col gap-space-6">
           <div class="flex flex-wrap items-center justify-between gap-space-4">
@@ -47,7 +41,7 @@ export async function renderAdminPaymentDetailPage(ctx: RouteContext): Promise<v
               <h1 class="font-headline text-headline-lg text-on-surface">Giao dịch ${escapeHtml(ev.id)}</h1>
               ${renderPaymentEventStatusBadge(ev.status)}
             </div>
-            <a href="/quan-tri/thanh-toan" class="tl-back-btn">
+            <a href="/admin/payments" class="tl-back-btn">
               <span class="tl-back-icon" aria-hidden="true">
                 <span class="material-symbols-outlined text-[16px]">arrow_back</span>
               </span>
@@ -58,7 +52,7 @@ export async function renderAdminPaymentDetailPage(ctx: RouteContext): Promise<v
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-space-6 items-start">
             <!-- Transaction Details -->
             <section class="lg:col-span-7 bg-surface border border-border rounded-xl p-space-6 shadow-sm flex flex-col gap-space-4">
-              <h2 class="font-headline text-headline-md text-on-surface">Thông tin giao dịch nhận được (đã lọc dữ liệu bí mật)</h2>
+              <h2 class="font-headline text-headline-md text-on-surface">Thông tin giao dịch ngân hàng</h2>
               <dl class="flex flex-col divide-y divide-border font-body text-body-md">
                 <div class="py-space-3 flex justify-between gap-space-4">
                   <dt class="text-text-secondary">Mã tham chiếu SePay</dt>
@@ -70,11 +64,15 @@ export async function renderAdminPaymentDetailPage(ctx: RouteContext): Promise<v
                 </div>
                 <div class="py-space-3 flex justify-between gap-space-4">
                   <dt class="text-text-secondary">Tài khoản nhận đối chiếu</dt>
-                  <dd class="font-label text-on-surface tabular-nums">${escapeHtml(ev.receivingAccountDemo)}</dd>
+                  <dd class="font-label text-on-surface tabular-nums">${escapeHtml(ev.receivingAccount || 'Chưa ghi nhận')}</dd>
                 </div>
                 <div class="py-space-3 flex justify-between gap-space-4">
-                  <dt class="text-text-secondary">Số tiền thực nhận</dt>
+                  <dt class="text-text-secondary">Số tiền của giao dịch</dt>
                   <dd class="font-headline text-title-md text-primary tabular-nums">${formatVnd(ev.amountReceivedVnd)}</dd>
+                </div>
+                <div class="py-space-3 flex justify-between gap-space-4">
+                  <dt class="text-text-secondary">Tổng thực nhận của đơn</dt>
+                  <dd class="font-label">${payment ? formatVnd(payment.receivedAmountVnd) : '—'}</dd>
                 </div>
                 <div class="py-space-3 flex justify-between gap-space-4">
                   <dt class="text-text-secondary">Số tiền dự kiến của đơn</dt>
@@ -141,7 +139,7 @@ export async function renderAdminPaymentDetailPage(ctx: RouteContext): Promise<v
                             <input type="radio" name="decision" value="CONFIRM_PAID" ${!canConfirmPaid ? 'disabled' : ''} class="mt-1 text-primary focus:ring-primary" />
                             <div>
                               <p class="font-label text-label-md text-on-surface">Xác nhận khớp &amp; Đã thanh toán</p>
-                              <p class="font-body text-label-sm text-text-secondary">Chỉ khả dụng khi đơn đang Chờ thanh toán, còn hạn giữ chỗ 15 phút và số tiền khớp chính xác.</p>
+                              <p class="font-body text-label-sm text-text-secondary">Đơn phải còn hạn giữ chỗ và có đúng một khoản chuyển hợp lệ bằng toàn bộ giá trị đơn.</p>
                             </div>
                           </label>
 
@@ -156,8 +154,8 @@ export async function renderAdminPaymentDetailPage(ctx: RouteContext): Promise<v
                           <label class="flex items-start gap-space-3 p-space-3 rounded-lg border border-border cursor-pointer hover:border-primary">
                             <input type="radio" name="decision" value="IGNORE_EVENT" class="mt-1 text-primary focus:ring-primary" />
                             <div>
-                              <p class="font-label text-label-md text-on-surface">Không ghi nhận vào đơn (Bỏ qua)</p>
-                              <p class="font-body text-label-sm text-text-secondary">Giao dịch không thuộc phạm vi đơn dịch vụ TripLoom hoặc sự kiện trùng.</p>
+                              <p class="font-label text-label-md text-on-surface">Bỏ qua sự kiện</p>
+                              <p class="font-body text-label-sm text-text-secondary">Lưu quyết định và giữ nguyên số tiền đã ghi nhận.</p>
                             </div>
                           </label>
                         </fieldset>

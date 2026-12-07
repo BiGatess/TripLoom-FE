@@ -46,11 +46,11 @@ export function renderErrorPage(ctx: RouteContext, opts: ErrorPageOptions): void
   const isBackoffice = canUserAccessBackoffice(user);
   const primaryHref =
     opts.code === '401'
-      ? ctx.path.startsWith('/quan-tri')
-        ? `/quan-tri/dang-nhap?redirect=${encodeURIComponent(ctx.fullPath)}`
+      ? ctx.path.startsWith('/admin')
+        ? `/admin/login?redirect=${encodeURIComponent(ctx.fullPath)}`
         : `/dang-nhap?redirect=${encodeURIComponent(ctx.fullPath)}`
       : isBackoffice
-        ? '/quan-tri'
+        ? '/admin'
         : user
           ? '/ca-nhan'
           : '/';
@@ -86,7 +86,7 @@ export function renderErrorPage(ctx: RouteContext, opts: ErrorPageOptions): void
     renderBackofficeShell({
       container: ctx.container,
       activeNav: 'overview',
-      breadcrumbs: [{ label: 'Quản trị', href: '/quan-tri' }, { label: `Lỗi ${opts.code}` }],
+      breadcrumbs: [{ label: 'Quản trị', href: '/admin' }, { label: `Lỗi ${opts.code}` }],
       contentHtml: bodyHtml,
     });
   } else if (user) {

@@ -18,7 +18,7 @@ export type StaffAccountStatus = 'INVITED' | 'ACTIVE' | 'LOCKED';
 export type ReviewStatus = 'PENDING' | 'PUBLISHED' | 'HIDDEN';
 
 export type BookingStatus = 'PENDING_PAYMENT' | 'CONFIRMED' | 'CANCELLED' | 'EXPIRED';
-export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'NEEDS_REVIEW';
+export type PaymentStatus = 'NOT_REQUIRED' | 'PENDING' | 'PAID' | 'FAILED' | 'NEEDS_REVIEW';
 export type PaymentEventStatus = 'RECEIVED' | 'MATCHED' | 'NEEDS_REVIEW' | 'IGNORED' | 'RESOLVED';
 
 export type OtpPurpose = 'REGISTER' | 'PASSWORD_RESET' | 'STAFF_ACTIVATION';

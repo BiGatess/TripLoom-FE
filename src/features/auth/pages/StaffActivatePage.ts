@@ -1,3 +1,4 @@
+import type { OtpChallengeState } from '@/api/contracts';
 import type { RouteContext } from '@/app/router';
 import { isAppError, toUserErrorMessage } from '@/api/errors';
 import { authService } from '@/features/auth/auth.service';
@@ -10,25 +11,26 @@ import { maskEmail } from '@/shared/utils/format';
 import { isValidEmail, validateOtpCode, validatePassword } from '@/shared/utils/validation';
 
 export async function renderStaffActivatePage(ctx: RouteContext): Promise<void> {
-  const initialEmail = ctx.query.get('email')?.trim() || 'bao.le@triploom.vn';
+  const initialEmail = ctx.query.get('email')?.trim() ?? '';
   let initialLoadErr = '';
-  let initialState;
-  try {
-    initialState = await authService.getOtpState(initialEmail, 'STAFF_ACTIVATION');
-  } catch (err) {
-    initialLoadErr = toUserErrorMessage(err);
-    initialState = {
-      email: initialEmail,
-      maskedEmail: maskEmail(initialEmail),
-      purpose: 'STAFF_ACTIVATION' as const,
-      expiresAt: null,
-      resendAvailableAt: null,
-      burstLockedUntil: null,
-      sendsUsedInBurst: 0,
-      maxSendsPerBurst: OTP_RULES.maxSendsPerBurst,
-      remainingAttempts: OTP_RULES.maxVerifyAttempts,
-      message: 'Nhập mã 6 chữ số đã được gửi tới email của bạn.',
-    };
+  let initialState: OtpChallengeState = {
+    email: initialEmail,
+    maskedEmail: initialEmail ? maskEmail(initialEmail) : '',
+    purpose: 'STAFF_ACTIVATION',
+    expiresAt: null,
+    resendAvailableAt: null,
+    burstLockedUntil: null,
+    sendsUsedInBurst: 0,
+    maxSendsPerBurst: OTP_RULES.maxSendsPerBurst,
+    remainingAttempts: OTP_RULES.maxVerifyAttempts,
+    message: 'Nhập mã được gửi tới email của bạn.',
+  };
+  if (isValidEmail(initialEmail)) {
+    try {
+      initialState = await authService.getOtpState(initialEmail, 'STAFF_ACTIVATION');
+    } catch (err) {
+      initialLoadErr = toUserErrorMessage(err);
+    }
   }
 
   ctx.container.innerHTML = `
@@ -41,7 +43,7 @@ export async function renderStaffActivatePage(ctx: RouteContext): Promise<void> 
               <span class="font-headline text-headline-md text-on-surface">TripLoom</span>
               <span class="px-2.5 py-0.5 rounded-full bg-primary-light text-primary font-label text-label-sm">Vận hành</span>
             </div>
-            <a href="/quan-tri/dang-nhap" class="tl-back-btn">
+            <a href="/admin/login" class="tl-back-btn">
               <span class="tl-back-icon" aria-hidden="true">
                 <span class="material-symbols-outlined text-[16px]">arrow_back</span>
               </span>
@@ -97,6 +99,7 @@ export async function renderStaffActivatePage(ctx: RouteContext): Promise<void> 
     state: initialState,
     onResend: async () => {
       const targetEmail = emailInput.value.trim();
+      if (!isValidEmail(targetEmail)) throw new Error('Vui lòng nhập email nhân viên hợp lệ.');
       const next = await authService.resendOtp({ email: targetEmail, purpose: 'STAFF_ACTIVATION' });
       showToast('Đã gửi lại mã kích hoạt tới email nhân viên.', 'success');
       return next;
@@ -109,7 +112,7 @@ export async function renderStaffActivatePage(ctx: RouteContext): Promise<void> 
     if (isValidEmail(val)) {
       try {
         const nextState = await authService.getOtpState(val, 'STAFF_ACTIVATION');
-        otpCtrl.updateState(nextState);
+        if (emailInput.value.trim() === val) otpCtrl.updateState(nextState);
       } catch {
         // Ignore transient blur error
       }
@@ -178,7 +181,7 @@ export async function renderStaffActivatePage(ctx: RouteContext): Promise<void> 
             </span>
             <h2 class="font-headline text-headline-md text-on-success-bg">Kích hoạt thành công</h2>
             <p class="font-body text-body-md text-on-success-bg">${escapeHtml(res.message)}</p>
-            <a href="/quan-tri/dang-nhap?email=${encodeURIComponent(email)}" class="mt-space-2 inline-flex items-center justify-center min-h-[44px] px-space-6 rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md no-underline">Đăng nhập vào trang Quản trị</a>
+            <a href="/admin/login?email=${encodeURIComponent(email)}" class="mt-space-2 inline-flex items-center justify-center min-h-[44px] px-space-6 rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md no-underline">Đăng nhập vào trang Quản trị</a>
           </div>
         `;
       }

@@ -100,6 +100,7 @@ export interface UpsertActivityInput {
 }
 
 export interface CloneItineraryRequest {
+  expectedVersion?: number;
   title: string;
   newStartDate?: string;
 }
@@ -113,7 +114,8 @@ export interface ChatMessage {
   conversationId: string;
   sender: 'USER' | 'AI';
   content: string;
-  status: 'SENT' | 'ERROR';
+  status: 'SENT' | 'PENDING' | 'ERROR';
+  clientMessageId?: string;
   errorMessage?: string;
   createdAt: string;
 }

@@ -111,7 +111,7 @@ function getOrCreateBucket(db: MockDatabase, normalizedEmail: string, nowMs: num
     db.otpRateBuckets[normalizedEmail] = bucket;
   }
 
-  // Nếu đợt khóa 15 phút đã qua, reset burst counter
+  // Nếu đợt khóa 5 phút đã qua, reset burst counter
   if (bucket.burstLockedUntil && new Date(bucket.burstLockedUntil).getTime() <= nowMs) {
     bucket.sendsInBurst = 0;
     bucket.burstLockedUntil = null;
@@ -150,7 +150,7 @@ export function issueOtpForEmail(
   const normalizedEmail = rawEmail.trim().toLowerCase();
   const bucket = getOrCreateBucket(db, normalizedEmail, nowMs);
 
-  // Kiểm tra đang bị khóa đợt 15 phút (tuyệt đối KHÔNG gia hạn thời gian chặn)
+  // Kiểm tra đang bị khóa đợt 5 phút (tuyệt đối KHÔNG gia hạn thời gian chặn)
   if (bucket.burstLockedUntil) {
     const lockUntilMs = new Date(bucket.burstLockedUntil).getTime();
     if (lockUntilMs > nowMs) {
@@ -247,7 +247,7 @@ export function issueOtpForEmail(
     remainingAttempts: OTP_RULES.maxVerifyAttempts,
     message:
       options?.genericMessage ??
-      'Mã xác thực 6 chữ số đã được gửi tới hộp thư của bạn và có hiệu lực trong 5 phút.',
+      'Mã xác thực 6 chữ số đã được gửi tới hộp thư của bạn và có hiệu lực trong 2 phút.',
   };
 
   return { state, codeCreated: createdCode };
@@ -295,7 +295,7 @@ function verifyOtpRecord(
     throw new AppError({
       code: 'OTP_EXPIRED',
       status: 400,
-      message: 'Mã xác thực đã hết hạn sau 5 phút. Vui lòng yêu cầu gửi lại mã mới.',
+      message: 'Mã xác thực đã hết hạn sau 2 phút. Vui lòng yêu cầu gửi lại mã mới.',
       fieldErrors: { code: 'Mã xác thực đã hết hạn.' },
     });
   }

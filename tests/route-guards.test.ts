@@ -58,54 +58,54 @@ describe('Route guards & RBAC', () => {
   });
 
   it('forbids members and locked/invited staff from backoffice routes', () => {
-    expect(evaluateRouteAccess({ kind: 'backoffice' }, memberUser, '/quan-tri')).toMatchObject({
+    expect(evaluateRouteAccess({ kind: 'backoffice' }, memberUser, '/admin')).toMatchObject({
       allowed: false,
       action: 'forbidden',
     });
-    expect(evaluateRouteAccess({ kind: 'backoffice' }, staffLockedUser, '/quan-tri')).toMatchObject({
+    expect(evaluateRouteAccess({ kind: 'backoffice' }, staffLockedUser, '/admin')).toMatchObject({
       allowed: false,
       action: 'forbidden',
     });
   });
 
   it('enforces granular staff permissions and admin-only routes', () => {
-    expect(evaluateRouteAccess({ kind: 'backoffice', permission: 'STAFF_DESTINATION' }, staffDestUser, '/quan-tri/dia-diem')).toEqual({
+    expect(evaluateRouteAccess({ kind: 'backoffice', permission: 'STAFF_DESTINATION' }, staffDestUser, '/admin/destinations')).toEqual({
       allowed: true,
     });
-    expect(evaluateRouteAccess({ kind: 'backoffice', permission: 'STAFF_SERVICE' }, staffDestUser, '/quan-tri/dich-vu')).toMatchObject({
+    expect(evaluateRouteAccess({ kind: 'backoffice', permission: 'STAFF_SERVICE' }, staffDestUser, '/admin/services')).toMatchObject({
       allowed: false,
       action: 'forbidden',
     });
-    expect(evaluateRouteAccess({ kind: 'backoffice', adminOnly: true }, staffDestUser, '/quan-tri/nhan-vien')).toMatchObject({
+    expect(evaluateRouteAccess({ kind: 'backoffice', adminOnly: true }, staffDestUser, '/admin/staff')).toMatchObject({
       allowed: false,
       action: 'forbidden',
     });
-    expect(evaluateRouteAccess({ kind: 'backoffice', adminOnly: true }, adminUser, '/quan-tri/nhan-vien')).toEqual({
+    expect(evaluateRouteAccess({ kind: 'backoffice', adminOnly: true }, adminUser, '/admin/staff')).toEqual({
       allowed: true,
     });
   });
 
-  it('prevents redirecting a member into /quan-tri after login and isolates backoffice sessions to /quan-tri', () => {
-    expect(resolvePostLoginDestination(memberUser, '/quan-tri/nhan-vien')).toBe('/ca-nhan');
+  it('prevents redirecting a member into /admin after login and isolates backoffice sessions to /admin', () => {
+    expect(resolvePostLoginDestination(memberUser, '/admin/staff')).toBe('/ca-nhan');
     expect(resolvePostLoginDestination(memberUser, '/dat-dich-vu/SV001')).toBe('/dat-dich-vu/SV001');
-    expect(resolvePostLoginDestination(adminUser, null)).toBe('/quan-tri');
-    expect(resolvePostLoginDestination(adminUser, '/ca-nhan')).toBe('/quan-tri');
-    expect(resolvePostLoginDestination(adminUser, '/quan-tri/thanh-toan')).toBe('/quan-tri/thanh-toan');
+    expect(resolvePostLoginDestination(adminUser, null)).toBe('/admin');
+    expect(resolvePostLoginDestination(adminUser, '/ca-nhan')).toBe('/admin');
+    expect(resolvePostLoginDestination(adminUser, '/admin/payments')).toBe('/admin/payments');
 
-    expect(evaluateRouteAccess({ kind: 'backoffice' }, null, '/quan-tri/thanh-toan')).toEqual({
+    expect(evaluateRouteAccess({ kind: 'backoffice' }, null, '/admin/payments')).toEqual({
       allowed: false,
       action: 'redirect-login',
-      loginUrl: `/quan-tri/dang-nhap?redirect=${encodeURIComponent('/quan-tri/thanh-toan')}`,
+      loginUrl: `/admin/login?redirect=${encodeURIComponent('/admin/payments')}`,
     });
     expect(evaluateRouteAccess({ kind: 'public' }, adminUser, '/')).toEqual({
       allowed: false,
       action: 'redirect-home',
-      targetUrl: '/quan-tri',
+      targetUrl: '/admin',
     });
     expect(evaluateRouteAccess({ kind: 'authenticated' }, staffDestUser, '/ca-nhan')).toEqual({
       allowed: false,
       action: 'redirect-home',
-      targetUrl: '/quan-tri',
+      targetUrl: '/admin',
     });
   });
 });

@@ -150,8 +150,8 @@ export function mountDevToolbar(): void {
         render();
         const nextUser = sessionStore.user;
         if (nextUser && (nextUser.role === 'ADMIN' || (nextUser.role === 'STAFF' && nextUser.staffStatus === 'ACTIVE'))) {
-          router.navigate('/quan-tri');
-        } else if (window.location.pathname.startsWith('/quan-tri')) {
+          router.navigate('/admin');
+        } else if (window.location.pathname.startsWith('/admin')) {
           router.navigate('/ca-nhan');
         } else {
           router.reloadCurrent();

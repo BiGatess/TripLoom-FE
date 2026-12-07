@@ -1,7 +1,7 @@
 import type { RouteContext } from '@/app/router';
 import { toUserErrorMessage } from '@/api/errors';
 import type { ActiveStatus, Category } from '@/api/contracts';
-import { REGIONS } from '@/config/constants';
+import { bindCityCategories } from '@/features/destinations/city-category-select';
 import { adminCatalogService } from '@/features/admin-catalog/admin-catalog.service';
 import { destinationsService } from '@/features/destinations/destinations.service';
 import { renderBackofficeShell } from '@/layouts/backoffice/BackofficeShell';
@@ -24,14 +24,14 @@ export async function renderAdminDestinationsPage(ctx: RouteContext): Promise<vo
   const main = renderBackofficeShell({
     container: ctx.container,
     activeNav: 'destinations',
-    breadcrumbs: [{ label: 'Quản trị', href: '/quan-tri' }, { label: 'Địa điểm' }],
+    breadcrumbs: [{ label: 'Quản trị', href: '/admin' }, { label: 'Địa điểm' }],
     contentHtml: `
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-4">
         <div>
           <h1 class="font-headline text-headline-lg text-on-surface">Quản lý địa điểm</h1>
           <p class="font-body text-body-md text-text-secondary">Quản trị danh sách địa điểm nội bộ dùng cho tìm kiếm, gợi ý và lập lịch trình AI.</p>
         </div>
-        <a href="/quan-tri/dia-diem/them" class="inline-flex items-center justify-center gap-space-2 min-h-[44px] px-space-6 rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md">
+        <a href="/admin/destinations/new" class="inline-flex items-center justify-center gap-space-2 min-h-[44px] px-space-6 rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md">
           <span class="material-symbols-outlined text-[20px]">add</span>
           <span>Thêm địa điểm</span>
         </a>
@@ -44,7 +44,6 @@ export async function renderAdminDestinationsPage(ctx: RouteContext): Promise<vo
         </div>
         <select id="a03Region" class="sm:col-span-2 min-h-[44px] px-space-3 rounded-xl border border-border bg-surface text-body-md">
           <option value="ALL">Mọi khu vực</option>
-          ${REGIONS.map((r) => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join('')}
         </select>
         <select id="a03Cat" class="sm:col-span-3 min-h-[44px] px-space-3 rounded-xl border border-border bg-surface text-body-md">
           <option value="ALL">Mọi danh mục</option>
@@ -63,7 +62,9 @@ export async function renderAdminDestinationsPage(ctx: RouteContext): Promise<vo
     `,
   });
 
+  let latestListRequest = 0;
   const load = async () => {
+    const requestId = ++latestListRequest;
     const wrap = main.querySelector<HTMLElement>('#a03Table')!;
     const pag = main.querySelector<HTMLElement>('#a03Pag')!;
     beginAsyncRender(wrap, renderTableSkeleton(5));
@@ -79,6 +80,7 @@ export async function renderAdminDestinationsPage(ctx: RouteContext): Promise<vo
         page,
         pageSize: 8,
       });
+      if (requestId !== latestListRequest) return;
 
       if (res.items.length === 0) {
         finishAsyncRender(
@@ -87,7 +89,7 @@ export async function renderAdminDestinationsPage(ctx: RouteContext): Promise<vo
             icon: 'place',
             title: 'Không có địa điểm phù hợp',
             description: 'Thử điều chỉnh bộ lọc hoặc thêm địa điểm mới vào danh mục.',
-            actionHref: '/quan-tri/dia-diem/them',
+            actionHref: '/admin/destinations/new',
             actionLabel: 'Thêm địa điểm',
           }),
         );
@@ -134,7 +136,7 @@ export async function renderAdminDestinationsPage(ctx: RouteContext): Promise<vo
                     <td class="px-space-4 py-space-3 text-text-secondary tabular-nums">${formatDateVi(d.updatedAt)}</td>
                     <td class="px-space-4 py-space-3 text-right">
                       <div class="inline-flex items-center gap-space-2">
-                        <a href="/quan-tri/dia-diem/${encodeURIComponent(d.id)}/sua" class="min-h-[40px] px-space-3 rounded border border-border bg-surface text-on-surface hover:bg-surface-muted font-label text-label-sm inline-flex items-center">Sửa</a>
+                        <a href="/admin/destinations/${encodeURIComponent(d.id)}/edit" class="min-h-[40px] px-space-3 rounded border border-border bg-surface text-on-surface hover:bg-surface-muted font-label text-label-sm inline-flex items-center">Sửa</a>
                         <button type="button" data-toggle-dest="${escapeHtml(d.id)}" data-next-status="${d.status === 'ACTIVE' ? 'HIDDEN' : 'ACTIVE'}" class="min-h-[40px] px-space-3 rounded border ${
                           d.status === 'ACTIVE' ? 'border-error/40 text-error hover:bg-error-bg' : 'border-primary text-primary hover:bg-primary-light'
                         } font-label text-label-sm">
@@ -167,7 +169,7 @@ export async function renderAdminDestinationsPage(ctx: RouteContext): Promise<vo
             confirmLabel: nextStatus === 'HIDDEN' ? 'Ẩn địa điểm' : 'Kích hoạt',
             destructive: nextStatus === 'HIDDEN',
             onConfirm: async () => {
-              await adminCatalogService.toggleDestinationStatus(id, nextStatus);
+              await adminCatalogService.toggleDestinationStatus(id, nextStatus, res.items.find(item => item.id === id)?.version);
               showToast(`Đã cập nhật trạng thái địa điểm ${id}.`, 'success');
               await load();
             },
@@ -186,6 +188,7 @@ export async function renderAdminDestinationsPage(ctx: RouteContext): Promise<vo
         });
       });
     } catch (err) {
+      if (requestId !== latestListRequest) return;
       finishAsyncRender(wrap, renderErrorBanner(toUserErrorMessage(err), 'retryA03'));
       wrap.querySelector('#retryA03')?.addEventListener('click', () => void load());
     }
@@ -209,19 +212,14 @@ export async function renderAdminDestinationsPage(ctx: RouteContext): Promise<vo
   });
 
   const loadCategoriesPromise = destinationsService
-    .listCategories({ includeHidden: true, pageSize: 50 })
-    .then((catRes) => {
-      categories = catRes.items;
-      const catSel = main.querySelector<HTMLSelectElement>('#a03Cat');
-      if (catSel) {
-        catSel.innerHTML = [
-          `<option value="ALL">Mọi danh mục</option>`,
-          ...categories.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`),
-        ].join('');
-        catSel.dispatchEvent(new Event('tl:sync'));
-      }
+    .categoryOptions()
+    .then((options) => {
+      categories = options;
+      bindCityCategories(main.querySelector<HTMLSelectElement>('#a03Region')!,
+        main.querySelector<HTMLSelectElement>('#a03Cat')!, options, region, categoryId, 'admin-search');
     })
-    .catch(() => {
+    .catch((err) => {
+      showToast(toUserErrorMessage(err), 'error');
       categories = [];
     });
 

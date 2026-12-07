@@ -75,7 +75,7 @@ export async function renderItineraryHistoryPage(ctx: RouteContext): Promise<voi
           btn.disabled = true;
           btn.textContent = 'Đang sao chép...';
           try {
-            const cloned = await itinerariesService.cloneItinerary(source.id, { title, newStartDate });
+            const cloned = await itinerariesService.cloneItinerary(source.id, { title, newStartDate, expectedVersion: source.version });
             close();
             showToast(`Đã tạo bản sao lịch trình ${cloned.id}.`, 'success');
             ctx.navigate(`/lich-trinh/${encodeURIComponent(cloned.id)}`);
@@ -163,7 +163,7 @@ export async function renderItineraryHistoryPage(ctx: RouteContext): Promise<voi
             confirmLabel: 'Xóa lịch trình',
             destructive: true,
             onConfirm: async () => {
-              await itinerariesService.deleteItinerary(item.id);
+              await itinerariesService.deleteItinerary(item.id, item.version);
               showToast(`Đã xóa lịch trình ${item.id}.`, 'info');
               await load();
             },

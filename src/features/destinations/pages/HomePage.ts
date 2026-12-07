@@ -1,3 +1,5 @@
+import { categoryCities } from '@/features/destinations/city-category-select';
+import { appEnv } from '@/config/env';
 import type { RouteContext } from '@/app/router';
 import { toUserErrorMessage } from '@/api/errors';
 import { destinationsService } from '@/features/destinations/destinations.service';
@@ -299,7 +301,7 @@ export async function renderHomePage(ctx: RouteContext): Promise<void> {
                 <span class="font-label text-label-sm text-text-secondary">Bạn muốn đi đâu?</span>
                 <div class="relative flex items-center">
                   <span class="material-symbols-outlined text-[20px] text-text-secondary absolute left-space-3 pointer-events-none" aria-hidden="true">search</span>
-                  <input id="homeQuery" type="search" placeholder="Phố cổ Hội An, Biển Mỹ Khê, Sơn Trà..." class="w-full min-h-[44px] pl-10 pr-space-3 rounded bg-surface-muted border border-border text-body-md text-on-surface focus:bg-surface focus:border-primary focus:ring-2 focus:ring-primary/20" />
+                  <input id="homeQuery" type="search" placeholder="Nhập tên địa điểm" class="w-full min-h-[44px] pl-10 pr-space-3 rounded bg-surface-muted border border-border text-body-md text-on-surface focus:bg-surface focus:border-primary focus:ring-2 focus:ring-primary/20" />
                 </div>
               </label>
 
@@ -307,8 +309,6 @@ export async function renderHomePage(ctx: RouteContext): Promise<void> {
                 <span class="font-label text-label-sm text-text-secondary">Khu vực</span>
                 <select id="homeRegion" class="w-full min-h-[44px] px-space-3 rounded bg-surface-muted border border-border text-body-md text-on-surface focus:bg-surface focus:border-primary focus:ring-2 focus:ring-primary/20">
                   <option value="">Tất cả khu vực</option>
-                  <option value="Đà Nẵng">Đà Nẵng</option>
-                  <option value="Hội An">Hội An</option>
                 </select>
               </label>
 
@@ -330,25 +330,11 @@ export async function renderHomePage(ctx: RouteContext): Promise<void> {
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">apps</span>
             Tất cả điểm đến
           </a>
-          <a href="/dia-diem?category=CAT02" class="inline-flex items-center gap-space-2 min-h-[44px] px-space-4 rounded-full bg-surface border border-border text-on-surface hover:border-primary hover:bg-primary-light font-label text-label-md transition-colors">
-            <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">beach_access</span>
-            Biển &amp; Nghỉ dưỡng
-          </a>
-          <a href="/dia-diem?category=CAT01" class="inline-flex items-center gap-space-2 min-h-[44px] px-space-4 rounded-full bg-surface border border-border text-on-surface hover:border-primary hover:bg-primary-light font-label text-label-md transition-colors">
-            <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">temple_buddhist</span>
-            Phố cổ &amp; Văn hóa
-          </a>
-          <a href="/dia-diem?category=CAT03" class="inline-flex items-center gap-space-2 min-h-[44px] px-space-4 rounded-full bg-surface border border-border text-on-surface hover:border-primary hover:bg-primary-light font-label text-label-md transition-colors">
-            <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">landscape</span>
-            Thiên nhiên
-          </a>
-          <a href="/dia-diem?category=CAT04" class="inline-flex items-center gap-space-2 min-h-[44px] px-space-4 rounded-full bg-surface border border-border text-on-surface hover:border-primary hover:bg-primary-light font-label text-label-md transition-colors">
-            <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">palette</span>
-            Làng nghề &amp; Ẩm thực
-          </a>
+          <span id="homeCategoryLinks" class="contents"></span>
         </div>
       </section>
 
+      ${appEnv.dataSource === 'mock' ? `
       <!-- Monthly Recommendation Banner (Winter / Noel Carousel) -->
       <section class="max-w-[1280px] w-full mx-auto px-space-4 md:px-space-6 py-space-4">
         <div class="tl-winter-banner text-on-primary rounded-xl p-space-6 md:p-space-8 flex flex-col gap-space-6">
@@ -384,6 +370,7 @@ export async function renderHomePage(ctx: RouteContext): Promise<void> {
           <div id="monthCards" class="relative z-10"></div>
         </div>
       </section>
+      ` : ''}
 
       <!-- Featured Destinations -->
       <section class="max-w-[1280px] w-full mx-auto px-space-4 md:px-space-6 py-space-8 flex flex-col gap-space-6">
@@ -553,5 +540,23 @@ export async function renderHomePage(ctx: RouteContext): Promise<void> {
   };
 
   bindImageFallbacks(main);
-  await loadFeatured();
+  const loadCategories = async () => {
+    const links = main.querySelector<HTMLElement>('#homeCategoryLinks');
+    if (!links) return;
+    try {
+      const categories = await destinationsService.categoryOptions();
+      const select = main.querySelector<HTMLSelectElement>('#homeRegion')!;
+      select.replaceChildren(new Option('Tất cả khu vực', ''), ...categoryCities(categories).map(city => new Option(city, city)));
+      select.dispatchEvent(new Event('tl:sync'));
+      const icons = ['beach_access', 'temple_buddhist', 'landscape', 'palette'];
+      links.innerHTML = categories.slice(0, 4).map((category, index) =>
+        `<a href="/dia-diem?category=${encodeURIComponent(category.id)}" class="inline-flex items-center gap-space-2 min-h-[44px] px-space-4 rounded-full bg-surface border border-border text-on-surface hover:border-primary hover:bg-primary-light font-label text-label-md transition-colors">
+          <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">${icons[index]}</span>
+          ${escapeHtml(category.name)}</a>`).join('');
+    } catch (err) {
+      links.innerHTML = renderErrorBanner(toUserErrorMessage(err), 'retryHomeCategories');
+      links.querySelector('#retryHomeCategories')?.addEventListener('click', () => void loadCategories());
+    }
+  };
+  await Promise.all([loadFeatured(), loadCategories()]);
 }
