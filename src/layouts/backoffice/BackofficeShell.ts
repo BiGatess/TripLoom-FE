@@ -29,15 +29,15 @@ interface BackofficeNavItem {
 }
 
 const BACKOFFICE_NAV_ITEMS: BackofficeNavItem[] = [
-  { key: 'overview', label: 'Tổng quan', href: '/quan-tri', icon: 'dashboard' },
-  { key: 'categories', label: 'Danh mục', href: '/quan-tri/danh-muc', icon: 'category', adminOnly: true },
-  { key: 'destinations', label: 'Địa điểm', href: '/quan-tri/dia-diem', icon: 'place', permission: 'STAFF_DESTINATION' },
-  { key: 'services', label: 'Dịch vụ', href: '/quan-tri/dich-vu', icon: 'confirmation_number', permission: 'STAFF_SERVICE' },
-  { key: 'bookings', label: 'Booking', href: '/quan-tri/booking', icon: 'receipt_long', permission: 'STAFF_BOOKING' },
-  { key: 'reviews', label: 'Kiểm duyệt đánh giá', href: '/quan-tri/danh-gia', icon: 'fact_check', permission: 'STAFF_REVIEW' },
-  { key: 'payments', label: 'Thanh toán & đối soát', href: '/quan-tri/thanh-toan', icon: 'account_balance', permission: 'STAFF_PAYMENT_VIEW' },
-  { key: 'staff', label: 'Nhân viên', href: '/quan-tri/nhan-vien', icon: 'badge', adminOnly: true },
-  { key: 'audit', label: 'Nhật ký', href: '/quan-tri/nhat-ky', icon: 'history', adminOnly: true },
+  { key: 'overview', label: 'Tổng quan', href: '/admin', icon: 'dashboard' },
+  { key: 'categories', label: 'Danh mục', href: '/admin/categories', icon: 'category', adminOnly: true },
+  { key: 'destinations', label: 'Địa điểm', href: '/admin/destinations', icon: 'place', permission: 'STAFF_DESTINATION' },
+  { key: 'services', label: 'Dịch vụ', href: '/admin/services', icon: 'confirmation_number', permission: 'STAFF_SERVICE' },
+  { key: 'bookings', label: 'Booking', href: '/admin/bookings', icon: 'receipt_long', permission: 'STAFF_BOOKING' },
+  { key: 'reviews', label: 'Kiểm duyệt đánh giá', href: '/admin/reviews', icon: 'fact_check', permission: 'STAFF_REVIEW' },
+  { key: 'payments', label: 'Thanh toán & đối soát', href: '/admin/payments', icon: 'account_balance', permission: 'STAFF_PAYMENT_VIEW' },
+  { key: 'staff', label: 'Nhân viên', href: '/admin/staff', icon: 'badge', adminOnly: true },
+  { key: 'audit', label: 'Nhật ký', href: '/admin/audit-logs', icon: 'history', adminOnly: true },
 ];
 
 export interface BackofficeShellOptions {
@@ -112,7 +112,7 @@ export function renderBackofficeShell(opts: BackofficeShellOptions): HTMLElement
       <!-- Sidebar Quản trị cố định bên trái (Desktop) — Không Header, Không Footer -->
       <aside class="hidden lg:flex w-[260px] shrink-0 bg-[#0F172A] text-white p-4 flex-col justify-between sticky top-0 h-screen overflow-y-auto">
         <div class="flex flex-col gap-6">
-          <a href="/quan-tri" class="flex items-center gap-3 px-2 pt-1 no-underline">
+          <a href="/admin" class="flex items-center gap-3 px-2 pt-1 no-underline">
             ${renderLogoMark(34)}
             <div class="leading-tight">
               <span class="font-headline text-headline-md text-white block">TripLoom</span>
@@ -212,7 +212,7 @@ export function renderBackofficeShell(opts: BackofficeShellOptions): HTMLElement
           await authService.logout();
           sessionStore.clear();
           showToast('Đã đăng xuất khỏi khu Quản trị.', 'info');
-          router.navigate('/quan-tri/dang-nhap');
+          router.navigate('/admin/login');
         },
       });
     });

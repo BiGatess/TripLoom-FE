@@ -1,4 +1,6 @@
 import { finishPageLoading, startPageLoading } from '@/shared/components/PageLoader';
+import { renderErrorBanner } from '@/shared/components/EmptyErrorState';
+import { toUserErrorMessage } from '@/api/errors';
 import type { AccessPolicy } from './route-guards';
 import { evaluateRouteAccess } from './route-guards';
 import { sessionStore } from './session-store';
@@ -140,7 +142,14 @@ export class AppRouter {
 
     startPageLoading();
     try {
-      await sessionStore.refresh();
+      try {
+        await sessionStore.refresh();
+      } catch (err) {
+        if (token !== this.renderToken) return;
+        this.container.innerHTML = renderErrorBanner(toUserErrorMessage(err), 'retrySession');
+        this.container.querySelector('#retrySession')?.addEventListener('click', () => this.reloadCurrent(), { once: true });
+        return;
+      }
       if (token !== this.renderToken) return;
 
       const pathname = window.location.pathname || '/';

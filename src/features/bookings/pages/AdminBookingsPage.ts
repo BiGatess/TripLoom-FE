@@ -18,7 +18,7 @@ export async function renderAdminBookingsPage(ctx: RouteContext): Promise<void> 
   const main = renderBackofficeShell({
     container: ctx.container,
     activeNav: 'bookings',
-    breadcrumbs: [{ label: 'Quản trị', href: '/quan-tri' }, { label: 'Booking nội bộ' }],
+    breadcrumbs: [{ label: 'Quản trị', href: '/admin' }, { label: 'Booking nội bộ' }],
     contentHtml: `
       <div>
         <h1 class="font-headline text-headline-lg text-on-surface">Danh sách Booking nội bộ</h1>
@@ -112,7 +112,7 @@ export async function renderAdminBookingsPage(ctx: RouteContext): Promise<void> 
                     <td class="px-space-4 py-space-3">${renderPaymentStatusBadge(b.paymentStatus)}</td>
                     <td class="px-space-4 py-space-3 text-label-sm text-text-secondary tabular-nums">${formatDateTimeVi(b.expiresAt)}</td>
                     <td class="px-space-4 py-space-3 text-right">
-                      <a href="/quan-tri/booking/${encodeURIComponent(b.id)}" class="min-h-[40px] px-space-3 rounded border border-primary text-primary hover:bg-primary-light font-label text-label-sm inline-flex items-center">Chi tiết</a>
+                      <a href="/admin/bookings/${encodeURIComponent(b.id)}" class="min-h-[40px] px-space-3 rounded border border-primary text-primary hover:bg-primary-light font-label text-label-sm inline-flex items-center">Chi tiết</a>
                     </td>
                   </tr>
                 `,

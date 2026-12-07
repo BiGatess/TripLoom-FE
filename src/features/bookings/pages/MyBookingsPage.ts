@@ -23,7 +23,7 @@ export async function renderMyBookingsPage(ctx: RouteContext): Promise<void> {
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-4">
         <div>
           <h1 class="font-headline text-headline-lg text-on-surface">Đơn dịch vụ của tôi</h1>
-          <p class="font-body text-body-md text-text-secondary">Theo dõi trạng thái đơn và trạng thái thanh toán SePay tách biệt.</p>
+          <p class="font-body text-body-md text-text-secondary">Theo dõi đơn dịch vụ và trạng thái thanh toán.</p>
         </div>
         <a href="/dia-diem" class="inline-flex items-center justify-center min-h-[44px] px-space-6 rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md">Khám phá dịch vụ</a>
       </div>
@@ -100,7 +100,7 @@ export async function renderMyBookingsPage(ctx: RouteContext): Promise<void> {
                 <a href="/don-dich-vu/${encodeURIComponent(bk.id)}" class="inline-flex items-center justify-center min-h-[44px] px-space-4 rounded border border-border bg-surface text-on-surface hover:bg-surface-muted font-label text-label-md">Chi tiết</a>
                 ${
                   bk.status === 'PENDING_PAYMENT'
-                    ? `<a href="/thanh-toan/${encodeURIComponent(bk.id)}" class="inline-flex items-center justify-center min-h-[44px] px-space-4 rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md">Tiếp tục thanh toán</a>`
+                    ? `<a href="/thanh-toan/${encodeURIComponent(bk.id)}" class="inline-flex items-center justify-center min-h-[44px] px-space-4 rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md">Xem trạng thái thanh toán</a>`
                     : ''
                 }
                 ${

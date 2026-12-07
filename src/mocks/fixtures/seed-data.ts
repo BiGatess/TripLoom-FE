@@ -1,3 +1,4 @@
+import { OTP_RULES } from '@/config/constants';
 import type {
   AuditLogEntry,
   Booking,
@@ -56,6 +57,7 @@ export interface MockDatabase {
   currentUserId: string | null;
   currentAuthVersion: number | null;
   accounts: MockUserAccount[];
+  cities?: string[];
   categories: Category[];
   destinations: Destination[];
   services: TravelService[];
@@ -866,6 +868,7 @@ export function createSeedDatabase(nowMs = Date.now()): MockDatabase {
       bankName: 'Ngân hàng Demo (Môi trường mô phỏng)',
       accountName: 'TRIPLOOM DEMO ACCOUNT',
       accountNumberDemo: '0000 1234 5678 (DEMO)',
+      transferInstructions: null,
       qrPlaceholderLabel: 'QR minh họa — Không chuyển khoản thật',
       updatedAt: bk001CreatedAt,
     },
@@ -882,6 +885,7 @@ export function createSeedDatabase(nowMs = Date.now()): MockDatabase {
       bankName: 'Ngân hàng Demo (Môi trường mô phỏng)',
       accountName: 'TRIPLOOM DEMO ACCOUNT',
       accountNumberDemo: '0000 1234 5678 (DEMO)',
+      transferInstructions: null,
       qrPlaceholderLabel: 'QR minh họa — Không chuyển khoản thật',
       updatedAt: '2027-01-12T10:04:00+07:00',
     },
@@ -897,7 +901,7 @@ export function createSeedDatabase(nowMs = Date.now()): MockDatabase {
       transferContent: 'TAI0002 THANH TOAN BK002',
       amountReceivedVnd: 240000,
       expectedAmountVnd: 240000,
-      receivingAccountDemo: '0000 1234 5678 (DEMO)',
+      receivingAccount: '0000 1234 5678 (DEMO)',
       occurredAt: '2027-01-12T10:04:00+07:00',
       status: 'MATCHED',
       mismatchReason: null,
@@ -911,7 +915,7 @@ export function createSeedDatabase(nowMs = Date.now()): MockDatabase {
       transferContent: 'CHUYEN KHOAN DAT TOUR HOI AN (SAI MA)',
       amountReceivedVnd: 350000,
       expectedAmountVnd: null,
-      receivingAccountDemo: '0000 1234 5678 (DEMO)',
+      receivingAccount: '0000 1234 5678 (DEMO)',
       occurredAt: '2027-01-14T16:45:00+07:00',
       status: 'NEEDS_REVIEW',
       mismatchReason: 'Không tìm thấy mã thanh toán khớp trong nội dung chuyển khoản.',
@@ -949,7 +953,7 @@ export function createSeedDatabase(nowMs = Date.now()): MockDatabase {
       hasActivatedBefore: false,
       permissions: ['STAFF_BOOKING'],
       emailDeliveryStatus: 'SENT',
-      emailDeliveryMessage: 'Email kích hoạt đã gửi tới bao.le@triploom.vn (hiệu lực 5 phút).',
+      emailDeliveryMessage: `Email kích hoạt đã gửi tới bao.le@triploom.vn (hiệu lực ${OTP_RULES.expiresInSeconds / 60} phút).`,
       lastActivationSentAt: iso(-2 * 60 * 1000),
       createdBy: 'ADM001 · Quản trị viên hệ thống',
       createdAt: '2027-01-15T08:30:00+07:00',
@@ -1054,7 +1058,7 @@ export function createSeedDatabase(nowMs = Date.now()): MockDatabase {
       purpose: 'STAFF_ACTIVATION',
       code: '246810',
       createdAt: iso(-60 * 1000),
-      expiresAt: iso(4 * 60 * 1000),
+      expiresAt: iso((OTP_RULES.expiresInSeconds - 60) * 1000),
       used: false,
       invalidated: false,
       failedAttempts: 0,

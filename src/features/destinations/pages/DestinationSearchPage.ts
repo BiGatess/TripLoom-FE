@@ -2,7 +2,7 @@ import type { RouteContext } from '@/app/router';
 import { sessionStore } from '@/app/session-store';
 import { toUserErrorMessage } from '@/api/errors';
 import type { Category } from '@/api/contracts';
-import { REGIONS } from '@/config/constants';
+import { bindCityCategories } from '@/features/destinations/city-category-select';
 import { destinationsService } from '@/features/destinations/destinations.service';
 import { favoritesService } from '@/features/favorites/favorites.service';
 import { renderPublicShell } from '@/layouts/public/PublicShell';
@@ -57,10 +57,6 @@ export async function renderDestinationSearchPage(ctx: RouteContext): Promise<vo
                 <span class="font-label text-label-md text-on-surface">Khu vực</span>
                 <select id="filterRegionSelect" class="w-full min-h-[44px] px-space-3 rounded-xl border border-border bg-surface text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20">
                   <option value="">Tất cả khu vực</option>
-                  ${REGIONS.map(
-                    (r) =>
-                      `<option value="${escapeHtml(r)}" ${selectedRegion === r ? 'selected' : ''}>${escapeHtml(r)}</option>`,
-                  ).join('')}
                 </select>
               </label>
 
@@ -162,7 +158,9 @@ export async function renderDestinationSearchPage(ctx: RouteContext): Promise<vo
     });
   };
 
+  let latestListRequest = 0;
   const loadResults = async () => {
+    const requestId = ++latestListRequest;
     const resultsEl = main.querySelector<HTMLElement>('#searchResults');
     const pagEl = main.querySelector<HTMLElement>('#searchPagination');
     const countEl = main.querySelector<HTMLElement>('#resultCountText');
@@ -180,6 +178,7 @@ export async function renderDestinationSearchPage(ctx: RouteContext): Promise<vo
         page: currentPage,
         pageSize: 8,
       });
+      if (requestId !== latestListRequest) return;
 
       countEl.innerHTML = `Tìm thấy <strong class="text-on-surface tabular-nums">${res.total}</strong> địa điểm phù hợp`;
 
@@ -272,6 +271,7 @@ export async function renderDestinationSearchPage(ctx: RouteContext): Promise<vo
         });
       });
     } catch (err) {
+      if (requestId !== latestListRequest) return;
       finishAsyncRender(resultsEl, renderErrorBanner(toUserErrorMessage(err), 'retrySearchBtn'));
       resultsEl.querySelector('#retrySearchBtn')?.addEventListener('click', () => void loadResults());
     }
@@ -318,23 +318,15 @@ export async function renderDestinationSearchPage(ctx: RouteContext): Promise<vo
   main.querySelector('#clearFiltersBtn')?.addEventListener('click', resetFilters);
 
   const loadCategoriesPromise = destinationsService
-    .listCategories({ includeHidden: false, pageSize: 50 })
-    .then((catRes) => {
-      categories = catRes.items;
-      const cSelect = main.querySelector<HTMLSelectElement>('#filterCategorySelect');
-      if (cSelect) {
-        cSelect.innerHTML = [
-          `<option value="">Tất cả danh mục</option>`,
-          ...categories.map(
-            (c) =>
-              `<option value="${escapeHtml(c.id)}" ${selectedCategory === c.id || selectedCategory === c.slug ? 'selected' : ''}>${escapeHtml(c.name)}</option>`,
-          ),
-        ].join('');
-        cSelect.dispatchEvent(new Event('tl:sync'));
-      }
+    .categoryOptions()
+    .then((options) => {
+      categories = options;
+      bindCityCategories(main.querySelector<HTMLSelectElement>('#filterRegionSelect')!,
+        main.querySelector<HTMLSelectElement>('#filterCategorySelect')!, options, selectedRegion, selectedCategory, 'search');
       renderChips();
     })
-    .catch(() => {
+    .catch((err) => {
+      showToast(toUserErrorMessage(err), 'error');
       categories = [];
     });
 

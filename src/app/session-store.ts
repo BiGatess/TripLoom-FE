@@ -26,16 +26,10 @@ class SessionStore {
   }
 
   async refresh(): Promise<AuthSession> {
-    try {
-      const next = await authService.getSession();
-      this.initialized = true;
-      this.setSession(next);
-      return next;
-    } catch {
-      this.initialized = true;
-      this.setSession({ authenticated: false, user: null });
-      return this.session;
-    }
+    const next = await authService.getSession();
+    this.initialized = true;
+    this.setSession(next);
+    return next;
   }
 
   setSession(next: AuthSession): void {

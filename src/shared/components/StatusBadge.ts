@@ -42,6 +42,8 @@ export function renderPaymentStatusBadge(status: PaymentStatus): string {
   switch (status) {
     case 'PENDING':
       return renderBadge('Chờ xác nhận', 'warning', 'hourglass_top');
+    case 'NOT_REQUIRED':
+      return renderBadge('Miễn phí', 'success', 'check_circle');
     case 'PAID':
       return renderBadge('Đã thanh toán', 'success', 'verified');
     case 'FAILED':

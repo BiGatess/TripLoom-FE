@@ -55,7 +55,7 @@ export async function renderVerifyEmailPage(ctx: RouteContext): Promise<void> {
           </div>
 
           <div id="verifyContainer" class="flex flex-col gap-space-4">
-            ${renderOtpInfoBox(state.email, state.maskedEmail)}
+            ${renderOtpInfoBox(state.email, state.maskedEmail, 'REGISTER')}
             <div id="verifyAlert" role="alert" class="${initialLoadErr ? '' : 'hidden'} p-space-3 rounded-lg bg-error-bg text-on-error-bg font-body text-body-md">${escapeHtml(initialLoadErr)}</div>
 
             <form id="verifyForm" novalidate class="flex flex-col gap-space-4">

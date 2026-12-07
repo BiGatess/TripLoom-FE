@@ -19,7 +19,7 @@ export const paymentsService = {
     getDataSource().listAdminPaymentEvents(params),
   getAdminPaymentEventDetail: (
     eventId: string,
-  ): Promise<{ event: SePayEvent; payment: PaymentRecord | null; booking: Booking | null; canReconcile: boolean }> =>
+  ): Promise<{ event: SePayEvent; payment: PaymentRecord | null; booking: Booking | null; canReconcile: boolean; canConfirmPaid: boolean }> =>
     getDataSource().getAdminPaymentEventDetail(eventId),
   reconcilePaymentEvent: (eventId: string, req: ReconcileEventRequest): Promise<SePayEvent> =>
     getDataSource().reconcilePaymentEvent(eventId, req),

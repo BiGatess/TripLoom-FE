@@ -8,7 +8,7 @@ describe('OTP rules & rate limits', () => {
     resetMockDatabase(Date.UTC(2027, 0, 15, 8, 0, 0));
   });
 
-  it('enforces 60s cooldown, 5-send burst limit, 15m non-extending lockout, and 5th code remains usable for 5m', async () => {
+  it('enforces 60s cooldown, 5-send burst limit, 5m non-extending lockout, and 5th code remains usable for 2m', async () => {
     const email = 'otp.tester@example.com';
 
     // Lần gửi 1 (REGISTER)
@@ -40,7 +40,7 @@ describe('OTP rules & rate limits', () => {
       code: 'OTP_INVALID',
     });
 
-    // Lần gửi 5 -> kích hoạt khóa đợt 15 phút tính từ lần 5, NHƯNG mã lần 5 vẫn dùng được trong 5 phút!
+    // Lần gửi 5 -> kích hoạt khóa đợt 5 phút tính từ lần 5, NHƯNG mã lần 5 vẫn dùng được trong 2 phút!
     advanceMockClockMs(61_000);
     const state5 = await authService.resendOtp({ email, purpose: 'REGISTER' });
     expect(state5.sendsUsedInBurst).toBe(5);
@@ -49,8 +49,8 @@ describe('OTP rules & rate limits', () => {
     const code5 = getLatestDevOtpForEmail(email, 'REGISTER')?.code;
     expect(code5).toMatch(/^\d{6}$/);
 
-    // Gửi tiếp trong lúc bị chặn sau 2 phút -> KHÔNG kéo dài thời gian chặn 15 phút!
-    advanceMockClockMs(2 * 60_000);
+    // Gửi tiếp trong lúc bị chặn sau 1 phút -> KHÔNG kéo dài thời gian chặn 5 phút!
+    advanceMockClockMs(60_000);
     await expect(authService.resendOtp({ email, purpose: 'REGISTER' })).rejects.toMatchObject({
       code: 'RATE_LIMITED',
       meta: { burstLockedUntil: lockedUntilInitial },
@@ -62,7 +62,7 @@ describe('OTP rules & rate limits', () => {
       meta: { burstLockedUntil: lockedUntilInitial },
     });
 
-    // Mã lần 5 vẫn xác thực thành công trong vòng 5 phút!
+    // Mã lần 5 vẫn xác thực thành công trong vòng 2 phút!
     const verified = await authService.verifyRegister({ email, code: code5! });
     expect(verified.email).toBe(email);
 
@@ -72,7 +72,7 @@ describe('OTP rules & rate limits', () => {
     });
   });
 
-  it('invalidates OTP after 5 wrong attempts without locking the account, and expires after 5 minutes', async () => {
+  it('invalidates OTP after 5 wrong attempts without locking the account, and expires after 2 minutes', async () => {
     const email = 'wrong.otp@example.com';
     await authService.register({
       fullName: 'Test Sai OTP',
@@ -104,8 +104,8 @@ describe('OTP rules & rate limits', () => {
     await authService.resendOtp({ email, purpose: 'REGISTER' });
     const freshCode = getLatestDevOtpForEmail(email, 'REGISTER')!.code;
 
-    // Hết hạn sau 5 phút
-    advanceMockClockMs(5 * 60_000 + 1000);
+    // Hết hạn sau 2 phút
+    advanceMockClockMs(2 * 60_000);
     await expect(authService.verifyRegister({ email, code: freshCode })).rejects.toMatchObject({
       code: 'OTP_EXPIRED',
     });

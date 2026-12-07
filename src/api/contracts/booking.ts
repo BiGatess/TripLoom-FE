@@ -32,7 +32,7 @@ export interface Booking {
   paymentId: string;
   paymentCode: string;
   paymentStatus: PaymentStatus;
-  expiresAt: string;
+  expiresAt: string | null;
   createdAt: string;
   updatedAt: string;
   canCustomerCancel: boolean;
@@ -56,11 +56,20 @@ export interface PaymentRecord {
   expectedAmountVnd: number;
   receivedAmountVnd: number;
   status: PaymentStatus;
-  expiresAt: string;
-  bankName: string;
-  accountName: string;
-  accountNumberDemo: string;
-  qrPlaceholderLabel: string;
+  expiresAt: string | null;
+  confirmedAt?: string | null;
+  transferInstructions: {
+    bankName: string;
+    accountName: string;
+    accountNumber: string;
+    amountVnd: number;
+    content: string;
+    qrUrl: string;
+  } | null;
+  bankName?: string;
+  accountName?: string;
+  accountNumberDemo?: string;
+  qrPlaceholderLabel?: string;
   updatedAt: string;
 }
 
@@ -73,7 +82,7 @@ export interface SePayEvent {
   transferContent: string;
   amountReceivedVnd: number;
   expectedAmountVnd: number | null;
-  receivingAccountDemo: string;
+  receivingAccount: string;
   occurredAt: string;
   status: PaymentEventStatus;
   mismatchReason: string | null;

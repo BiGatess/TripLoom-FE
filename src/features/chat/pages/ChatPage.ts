@@ -1,5 +1,5 @@
 import type { RouteContext } from '@/app/router';
-import { toUserErrorMessage } from '@/api/errors';
+import { isAppError, toUserErrorMessage } from '@/api/errors';
 import type { ChatConversation } from '@/api/contracts';
 import { chatService } from '@/features/chat/chat.service';
 import { renderMemberShell } from '@/layouts/member/MemberShell';
@@ -16,6 +16,16 @@ export async function renderChatPage(ctx: RouteContext): Promise<void> {
   let mobileSessionsOpen = false;
   let draftMessage = '';
   let composerError = '';
+  let disposed = false;
+  let poll: number | undefined;
+  let revision = 0;
+  ctx.onCleanup(() => { disposed = true; window.clearTimeout(poll); });
+
+  const sync = async () => {
+    const version = ++revision;
+    const latest = await chatService.listConversations();
+    if (!disposed && version === revision) conversations = latest;
+  };
 
   const main = renderMemberShell({
     container: ctx.container,
@@ -30,13 +40,25 @@ export async function renderChatPage(ctx: RouteContext): Promise<void> {
     try {
       if (initialItineraryId) {
         const linked = await chatService.createConversation(initialItineraryId);
+        if (disposed) return;
         activeConversationId = linked.id;
       }
-      conversations = await chatService.listConversations();
+      await sync();
+      if (disposed) return;
       if (!activeConversationId && conversations.length > 0) {
         activeConversationId = conversations[0]!.id;
       }
       if (activeConversationId) {
+        const active = conversations.find((c) => c.id === activeConversationId);
+        if (active) {
+          const key = 'triploom:chat:' + active.ownerId + ':' + active.id;
+          const stored = JSON.parse(sessionStorage.getItem(key) ?? 'null') as {id: string; text: string} | null;
+          if (stored && active.messages.some((m) => m.clientMessageId === stored.id && m.status === 'SENT')) {
+            sessionStorage.removeItem(key);
+          } else if (stored) {
+            draftMessage = stored.text;
+          }
+        }
         window.history.replaceState({}, '', `/chat/${encodeURIComponent(activeConversationId)}`);
       }
       renderView();
@@ -47,6 +69,14 @@ export async function renderChatPage(ctx: RouteContext): Promise<void> {
   };
 
   const renderView = () => {
+    if (disposed) return;
+    window.clearTimeout(poll);
+    if (!isSending && conversations.some((c) => c.messages.some((m) => m.status === 'PENDING'))) {
+      poll = window.setTimeout(async () => {
+        try { await sync(); } catch (err) { composerError = toUserErrorMessage(err); }
+        renderView();
+      }, 4000);
+    }
     const activeConv = conversations.find((c) => c.id === activeConversationId) ?? conversations[0] ?? null;
 
     const sessionListHtml =
@@ -74,7 +104,7 @@ export async function renderChatPage(ctx: RouteContext): Promise<void> {
       <div class="flex items-center justify-between gap-space-3">
         <div>
           <h1 class="font-headline text-headline-lg text-on-surface">Trợ lý AI TripLoom</h1>
-          <p class="font-body text-body-md text-text-secondary">Hỏi đáp theo ngữ cảnh chuyến đi và danh mục địa điểm nội bộ.</p>
+          <p class="font-body text-body-md text-text-secondary">Gợi ý từ AI dựa trên chuyến đi và danh mục TripLoom. Hãy kiểm tra thông tin trước khi đặt dịch vụ.</p>
         </div>
         <button type="button" id="mobileSessionsBtn" class="lg:hidden inline-flex items-center gap-space-2 min-h-[44px] px-space-3 rounded border border-border bg-surface font-label text-label-sm">
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">forum</span>
@@ -195,6 +225,9 @@ export async function renderChatPage(ctx: RouteContext): Promise<void> {
       </div>
     `;
 
+    root.querySelector<HTMLInputElement>('#chatInput')?.addEventListener('input', (event) => {
+      draftMessage = (event.target as HTMLInputElement).value;
+    });
     // Scroll to bottom of thread
     const msgBox = root.querySelector<HTMLElement>('#chatMessages');
     if (msgBox) msgBox.scrollTop = msgBox.scrollHeight;
@@ -205,8 +238,12 @@ export async function renderChatPage(ctx: RouteContext): Promise<void> {
     });
 
     const handleNewConv = async () => {
+      if (isSending) return;
+      isSending = true;
       try {
         const created = await chatService.createConversation(null);
+        if (disposed) return;
+        revision++;
         conversations = [created, ...conversations];
         activeConversationId = created.id;
         composerError = '';
@@ -214,7 +251,10 @@ export async function renderChatPage(ctx: RouteContext): Promise<void> {
         window.history.replaceState({}, '', `/chat/${encodeURIComponent(created.id)}`);
         renderView();
       } catch (err) {
-        showToast(toUserErrorMessage(err), 'error');
+        if (!disposed) showToast(toUserErrorMessage(err), 'error');
+      } finally {
+        isSending = false;
+        renderView();
       }
     };
 
@@ -223,9 +263,11 @@ export async function renderChatPage(ctx: RouteContext): Promise<void> {
 
     root.querySelectorAll<HTMLButtonElement>('[data-select-conv]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        if (isSending) return;
         const nextId = btn.dataset.selectConv!;
         const currentInput = root.querySelector<HTMLInputElement>('#chatInput');
         if (currentInput) draftMessage = currentInput.value;
+        draftMessage = '';
         activeConversationId = nextId;
         composerError = '';
         mobileSessionsOpen = false;
@@ -245,6 +287,11 @@ export async function renderChatPage(ctx: RouteContext): Promise<void> {
         renderView();
         try {
           const updated = await chatService.retryMessage(activeConv.id, msgId);
+          if (disposed) return;
+          const original = updated.messages.find((m) => m.id === msgId);
+          if (original?.content === draftMessage.trim()) draftMessage = '';
+          sessionStorage.removeItem('triploom:chat:' + activeConv.ownerId + ':' + activeConv.id);
+          revision++;
           conversations = conversations.map((c) => (c.id === updated.id ? updated : c));
         } catch (err) {
           composerError = toUserErrorMessage(err);
@@ -272,11 +319,23 @@ export async function renderChatPage(ctx: RouteContext): Promise<void> {
       isSending = true;
       renderView();
       try {
-        const updated = await chatService.sendMessage(activeConv.id, text);
+        const storageKey = 'triploom:chat:' + activeConv.ownerId + ':' + activeConv.id;
+        const previous = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null') as {id: string; text: string} | null;
+        const id = previous?.text === text ? previous.id : crypto.randomUUID();
+        sessionStorage.setItem(storageKey, JSON.stringify({ id, text }));
+        const failed = activeConv.messages.find((m) => m.clientMessageId === id && m.status === 'ERROR');
+        const updated = failed ? await chatService.retryMessage(activeConv.id, failed.id)
+          : await chatService.sendMessage(activeConv.id, text, id);
+        if (disposed) return;
+        if (updated.messages.some((m) => m.clientMessageId === id && m.status === 'SENT')) sessionStorage.removeItem(storageKey);
+        revision++;
         conversations = conversations.map((c) => (c.id === updated.id ? updated : c));
         draftMessage = '';
       } catch (err) {
-        // Giữ nguyên dữ liệu người dùng vừa nhập khi gửi thất bại
+        if (disposed) return;
+        if (isAppError(err) && err.meta.failedUserMessageId) {
+          try { await sync(); } catch { /* Keep the question and its key for manual retry. */ }
+        }
         composerError = toUserErrorMessage(err);
       } finally {
         isSending = false;

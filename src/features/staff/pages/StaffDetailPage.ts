@@ -25,8 +25,8 @@ export async function renderStaffDetailPage(ctx: RouteContext): Promise<void> {
     container: ctx.container,
     activeNav: 'staff',
     breadcrumbs: [
-      { label: 'Quản trị', href: '/quan-tri' },
-      { label: 'Nhân viên', href: '/quan-tri/nhan-vien' },
+      { label: 'Quản trị', href: '/admin' },
+      { label: 'Nhân viên', href: '/admin/staff' },
       { label: staffId },
     ],
     contentHtml: `<div id="a14Root">${renderLoadingSkeleton(2)}</div>`,
@@ -143,7 +143,7 @@ export async function renderStaffDetailPage(ctx: RouteContext): Promise<void> {
         <div class="flex flex-col gap-space-6">
           <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-4">
             <div class="flex flex-col gap-space-2">
-              <a href="/quan-tri/nhan-vien" class="tl-back-btn self-start">
+              <a href="/admin/staff" class="tl-back-btn self-start">
                 <span class="tl-back-icon" aria-hidden="true">
                   <span class="material-symbols-outlined text-[16px]">arrow_back</span>
                 </span>
@@ -169,7 +169,7 @@ export async function renderStaffDetailPage(ctx: RouteContext): Promise<void> {
                 <span class="material-symbols-outlined text-[18px]">${staff.status === 'LOCKED' ? 'lock_open' : 'lock'}</span>
                 <span>${staff.status === 'LOCKED' ? 'Mở khóa tài khoản' : 'Khóa tài khoản'}</span>
               </button>
-              <a href="/quan-tri/nhat-ky?targetId=${encodeURIComponent(staff.id)}" class="inline-flex items-center gap-space-2 min-h-[44px] px-space-4 rounded border border-border bg-surface text-on-surface hover:bg-surface-muted font-label text-label-md">
+              <a href="/admin/audit-logs?targetId=${encodeURIComponent(staff.id)}" class="inline-flex items-center gap-space-2 min-h-[44px] px-space-4 rounded border border-border bg-surface text-on-surface hover:bg-surface-muted font-label text-label-md">
                 <span class="material-symbols-outlined text-[18px]">history</span>
                 <span>Xem nhật ký</span>
               </a>
@@ -288,6 +288,7 @@ export async function renderStaffDetailPage(ctx: RouteContext): Promise<void> {
       if (staff.status === 'INVITED' && otpState) {
         const resendBtn = root.querySelector<HTMLButtonElement>('#a14ResendBtn');
         const cdEl = root.querySelector<HTMLElement>('#a14ResendCountdown');
+        let sending = false;
         const updateResendUi = () => {
           const lockSec = secondsRemaining(otpState.burstLockedUntil);
           const waitSec = secondsRemaining(otpState.resendAvailableAt);
@@ -299,7 +300,7 @@ export async function renderStaffDetailPage(ctx: RouteContext): Promise<void> {
             if (resendBtn) resendBtn.disabled = true;
           } else {
             if (cdEl) cdEl.textContent = `Đã gửi ${otpState.sendsUsedInBurst}/${otpState.maxSendsPerBurst} lần trong đợt.`;
-            if (resendBtn) resendBtn.disabled = false;
+            if (resendBtn) resendBtn.disabled = sending;
           }
         };
         updateResendUi();
@@ -307,6 +308,7 @@ export async function renderStaffDetailPage(ctx: RouteContext): Promise<void> {
 
         resendBtn?.addEventListener('click', async () => {
           if (resendBtn.disabled) return;
+          sending = true;
           resendBtn.disabled = true;
           resendBtn.textContent = 'Đang gửi...';
           try {

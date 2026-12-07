@@ -65,7 +65,7 @@ export function syncExpiredBookings(db: MockDatabase): void {
   const nowIso = new Date(nowMs).toISOString();
 
   for (const booking of db.bookings) {
-    if (booking.status === 'PENDING_PAYMENT' && new Date(booking.expiresAt).getTime() <= nowMs) {
+    if (booking.status === 'PENDING_PAYMENT' && new Date(booking.expiresAt ?? 0).getTime() <= nowMs) {
       booking.status = 'EXPIRED';
       booking.updatedAt = nowIso;
       const payment = db.payments.find((p) => p.id === booking.paymentId);
@@ -150,7 +150,7 @@ export async function mockCreateBooking(req: CreateBookingRequest): Promise<{ bo
         (b) =>
           b.serviceId === svc.id &&
           b.serviceDate === req.serviceDate &&
-          (b.status === 'CONFIRMED' || (b.status === 'PENDING_PAYMENT' && new Date(b.expiresAt).getTime() > nowMs)),
+          (b.status === 'CONFIRMED' || (b.status === 'PENDING_PAYMENT' && new Date(b.expiresAt ?? 0).getTime() > nowMs)),
       )
       .reduce((sum, b) => sum + b.guestCount, 0);
 
@@ -222,6 +222,7 @@ export async function mockCreateBooking(req: CreateBookingRequest): Promise<{ bo
       bankName: 'Ngân hàng Demo (Môi trường mô phỏng)',
       accountName: 'TRIPLOOM DEMO ACCOUNT',
       accountNumberDemo: '0000 1234 5678 (DEMO)',
+      transferInstructions: null,
       qrPlaceholderLabel: 'QR minh họa — Không chuyển khoản thật',
       updatedAt: nowIso,
     };
@@ -575,7 +576,7 @@ export async function mockListAdminPaymentEvents(
 
 export async function mockGetAdminPaymentEventDetail(
   eventId: string,
-): Promise<{ event: SePayEvent; payment: PaymentRecord | null; booking: Booking | null; canReconcile: boolean }> {
+): Promise<{ event: SePayEvent; payment: PaymentRecord | null; booking: Booking | null; canReconcile: boolean; canConfirmPaid: boolean }> {
   await simulateDelay(80);
   return mutateMockDb((db) => {
     assertNetworkAvailable(db);
@@ -591,6 +592,11 @@ export async function mockGetAdminPaymentEventDetail(
       payment: payment ? clone(payment) : null,
       booking: booking ? clone(booking) : null,
       canReconcile: actor.profile.role === 'ADMIN',
+      canConfirmPaid: actor.profile.role === 'ADMIN' && ev.status === 'NEEDS_REVIEW' &&
+        payment?.status === 'NEEDS_REVIEW' && booking?.status === 'PENDING_PAYMENT' &&
+        Date.parse(booking.expiresAt ?? '') > Date.now() &&
+        ev.amountReceivedVnd === payment.expectedAmountVnd && payment.receivedAmountVnd === payment.expectedAmountVnd &&
+        db.paymentEvents.filter((item) => item.paymentId === payment.id).length === 1,
     };
   });
 }
@@ -641,7 +647,7 @@ export async function mockReconcilePaymentEvent(eventId: string, req: ReconcileE
         throw new AppError({ code: 'NOT_FOUND', status: 404, message: 'Không tìm thấy đơn hoặc bản ghi thanh toán liên kết.' });
       }
       // Chỉ cho xác nhận PAID/CONFIRMED nếu đơn còn hạn và đang chờ thanh toán
-      if (booking.status !== 'PENDING_PAYMENT' || new Date(booking.expiresAt).getTime() <= nowMs) {
+      if (booking.status !== 'PENDING_PAYMENT' || new Date(booking.expiresAt ?? 0).getTime() <= nowMs) {
         throw new AppError({
           code: 'CONFLICT',
           status: 409,
@@ -750,7 +756,7 @@ export function simulateDevSePayWebhook(params: {
         transferContent: `${payment.paymentCode} CHUYEN KHOAN MUON`,
         amountReceivedVnd: payment.expectedAmountVnd,
         expectedAmountVnd: payment.expectedAmountVnd,
-        receivingAccountDemo: payment.accountNumberDemo,
+        receivingAccount: payment.accountNumberDemo ?? '',
         occurredAt: nowIso,
         status: 'NEEDS_REVIEW',
         mismatchReason: 'Giao dịch đến sau khi đơn đã hết hạn giữ chỗ 15 phút. Không tự mở lại đơn.',
@@ -791,7 +797,7 @@ export function simulateDevSePayWebhook(params: {
         transferContent: `${payment.paymentCode} ${params.scenario}`,
         amountReceivedVnd: received,
         expectedAmountVnd: payment.expectedAmountVnd,
-        receivingAccountDemo: payment.accountNumberDemo,
+        receivingAccount: payment.accountNumberDemo ?? '',
         occurredAt: nowIso,
         status: 'NEEDS_REVIEW',
         mismatchReason: reason,
@@ -825,7 +831,7 @@ export function simulateDevSePayWebhook(params: {
         transferContent: `${payment.paymentCode} CHUYEN MUON`,
         amountReceivedVnd: payment.expectedAmountVnd,
         expectedAmountVnd: payment.expectedAmountVnd,
-        receivingAccountDemo: payment.accountNumberDemo,
+        receivingAccount: payment.accountNumberDemo ?? '',
         occurredAt: nowIso,
         status: 'NEEDS_REVIEW',
         mismatchReason: 'Đơn không còn ở trạng thái Chờ thanh toán. Chuyển sang Cần đối soát.',
@@ -846,7 +852,7 @@ export function simulateDevSePayWebhook(params: {
       transferContent: `${payment.paymentCode} THANH TOAN ${booking.id}`,
       amountReceivedVnd: payment.expectedAmountVnd,
       expectedAmountVnd: payment.expectedAmountVnd,
-      receivingAccountDemo: payment.accountNumberDemo,
+      receivingAccount: payment.accountNumberDemo ?? '',
       occurredAt: nowIso,
       status: 'MATCHED',
       mismatchReason: null,

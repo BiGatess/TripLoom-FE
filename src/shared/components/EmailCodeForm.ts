@@ -1,4 +1,5 @@
 import type { OtpChallengeState } from '@/api/contracts';
+import { isAppError } from '@/api/errors';
 import { escapeHtml } from '@/shared/utils/dom';
 import { formatCountdownMmSs, secondsRemaining } from '@/shared/utils/format';
 
@@ -54,6 +55,7 @@ export function renderEmailCodeInputHtml(idPrefix = 'otp'): string {
 
 export function mountEmailCodeForm(opts: EmailCodeFormMountOptions): EmailCodeFormController {
   let currentState = opts.state;
+  let sending = false;
   const digits = Array.from(opts.container.querySelectorAll<HTMLInputElement>('[data-otp-digit]'));
   const expiryEl = opts.container.querySelector<HTMLElement>('[data-otp-expiry]');
   const resendStatusEl = opts.container.querySelector<HTMLElement>('[data-otp-resend-status]');
@@ -86,14 +88,14 @@ export function mountEmailCodeForm(opts: EmailCodeFormMountOptions): EmailCodeFo
 
     if (resendStatusEl && resendBtn) {
       if (lockSec > 0) {
-        resendStatusEl.textContent = `Bạn đã đạt giới hạn gửi mã (5/5). Thử lại sau ${formatCountdownMmSs(lockSec)}. Mã vừa nhận vẫn dùng được trong 5 phút.`;
+        resendStatusEl.textContent = `Bạn đã đạt giới hạn gửi mã (5/5). Thử lại sau ${formatCountdownMmSs(lockSec)}. Mỗi mã có hiệu lực 2 phút từ khi cấp.`;
         resendBtn.disabled = true;
       } else if (resendSec > 0) {
         resendStatusEl.textContent = `Gửi lại sau ${formatCountdownMmSs(resendSec)} (Đã gửi ${currentState.sendsUsedInBurst}/${currentState.maxSendsPerBurst} lần)`;
         resendBtn.disabled = true;
       } else {
         resendStatusEl.textContent = `Chưa nhận được mã? Bạn có thể yêu cầu gửi lại (${currentState.sendsUsedInBurst}/${currentState.maxSendsPerBurst} lần).`;
-        resendBtn.disabled = false;
+        resendBtn.disabled = sending;
       }
     }
   };
@@ -153,6 +155,7 @@ export function mountEmailCodeForm(opts: EmailCodeFormMountOptions): EmailCodeFo
 
   resendBtn?.addEventListener('click', async () => {
     if (!resendBtn || resendBtn.disabled) return;
+    sending = true;
     resendBtn.disabled = true;
     resendBtn.textContent = 'Đang gửi...';
     if (errorEl) errorEl.classList.add('hidden');
@@ -163,11 +166,19 @@ export function mountEmailCodeForm(opts: EmailCodeFormMountOptions): EmailCodeFo
       });
       digits[0]?.focus();
     } catch (err) {
+      if (isAppError(err) && typeof err.meta.resendAvailableAt === 'string') {
+        currentState = {
+          ...currentState,
+          resendAvailableAt: err.meta.resendAvailableAt,
+          burstLockedUntil: typeof err.meta.burstLockedUntil === 'string' ? err.meta.burstLockedUntil : null,
+        };
+      }
       if (errorEl) {
         errorEl.textContent = err instanceof Error ? err.message : 'Không thể gửi lại mã xác thực.';
         errorEl.classList.remove('hidden');
       }
     } finally {
+      sending = false;
       resendBtn.textContent = 'Gửi lại mã';
       updateCountdowns();
     }
@@ -196,13 +207,16 @@ export function mountEmailCodeForm(opts: EmailCodeFormMountOptions): EmailCodeFo
   };
 }
 
-export function renderOtpInfoBox(email: string, maskedEmail: string): string {
+export function renderOtpInfoBox(email: string, maskedEmail: string, purpose: 'REGISTER' | 'PASSWORD_RESET'): string {
+  const registration = purpose === 'REGISTER';
+  const subject = registration ? 'TripLoom · Xác nhận email đăng ký' : 'TripLoom · Đặt lại mật khẩu';
   return `
     <div class="p-space-4 rounded-lg bg-primary-light border border-primary/25 flex items-start gap-space-3">
-      <span class="material-symbols-outlined text-[20px] text-primary shrink-0 mt-0.5" aria-hidden="true">mark_email_read</span>
-      <div class="font-body text-body-md text-on-surface">
-        <p>Mã xác thực 6 chữ số được gửi tới <strong>${escapeHtml(maskedEmail || email)}</strong>.</p>
-        <p class="text-text-secondary mt-space-1">Mã có hiệu lực 5 phút, chỉ dùng một lần. Bạn có thể dán trực tiếp cả 6 số.</p>
+      <span class="material-symbols-outlined text-[24px] text-primary shrink-0" aria-hidden="true">${registration ? 'mark_email_unread' : 'lock_reset'}</span>
+      <div class="min-w-0 font-body text-body-md text-on-surface">
+        <p class="font-label text-label-md">Kiểm tra hộp thư <strong class="break-all">${escapeHtml(maskedEmail || email)}</strong></p>
+        <p class="mt-space-1">Tìm thư <strong>“${subject}”</strong>, kể cả trong mục thư rác.</p>
+        <p class="text-text-secondary mt-space-2">Dán mã 6 số trong thư mới nhất vào ô đầu tiên. Mã dùng một lần, có hiệu lực 2 phút.</p>
       </div>
     </div>
   `;

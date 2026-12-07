@@ -15,11 +15,13 @@ import { formatDateTimeVi } from '@/shared/utils/format';
 export async function renderCategoriesPage(ctx: RouteContext): Promise<void> {
   let query = '';
   let page = 1;
+  let cities: string[] = [];
+  let cityFilter = '';
 
   const main = renderBackofficeShell({
     container: ctx.container,
     activeNav: 'categories',
-    breadcrumbs: [{ label: 'Quản trị', href: '/quan-tri' }, { label: 'Danh mục du lịch' }],
+    breadcrumbs: [{ label: 'Quản trị', href: '/admin' }, { label: 'Danh mục du lịch' }],
     contentHtml: `
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-4">
         <div>
@@ -32,7 +34,8 @@ export async function renderCategoriesPage(ctx: RouteContext): Promise<void> {
         </button>
       </div>
 
-      <form id="catSearchForm" class="bg-surface border border-border rounded-xl shadow-sm p-4 flex flex-col sm:flex-row gap-3 items-center">
+      <form id="catSearchForm" class="bg-surface border border-border rounded-xl shadow-sm p-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] items-center">
+        <select id="catCityFilter" aria-label="Lọc theo thành phố" class="min-h-[44px] px-3 rounded border border-border"></select>
         <div class="w-full flex-1 relative flex items-center">
           <span class="material-symbols-outlined text-[20px] text-text-secondary absolute left-3.5 pointer-events-none" aria-hidden="true">search</span>
           <input id="catSearchInput" type="search" placeholder="Tìm theo tên hoặc mô tả danh mục..." class="w-full min-h-[44px] pl-10 pr-4 rounded-xl border border-border bg-surface text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20" />
@@ -47,13 +50,20 @@ export async function renderCategoriesPage(ctx: RouteContext): Promise<void> {
 
   const openCategoryModal = (existing?: Category) => {
     openModal({
-      title: existing ? `Chỉnh sửa danh mục ${existing.id}` : 'Thêm danh mục du lịch mới',
-      subtitle: 'Tên danh mục phải là duy nhất trên hệ thống. Không hỗ trợ xóa cứng danh mục đã dùng.',
+      title: existing ? `Chỉnh sửa danh mục ${existing.code ?? existing.name}` : 'Thêm danh mục du lịch mới',
+      subtitle: 'Tên danh mục phải là duy nhất trong thành phố. Không hỗ trợ xóa cứng danh mục đã dùng.',
       size: 'md',
       bodyHtml: `
         <form id="catForm" novalidate class="flex flex-col gap-space-4">
           <div id="catFormAlert" role="alert" class="hidden p-space-3 rounded bg-error-bg text-on-error-bg font-body text-body-md"></div>
 
+          <label class="flex flex-col gap-1 font-label">Thành phố *
+            <input id="catCity" type="text" required minlength="2" maxlength="100" list="catCitySuggestions"
+              value="${escapeHtml(existing?.city ?? cityFilter)}" placeholder="Nhập thành phố"
+              class="w-full min-h-[44px] px-space-4 rounded border border-border bg-surface text-body-md" />
+            <datalist id="catCitySuggestions">${cities.map(c => `<option value="${escapeHtml(c)}"></option>`).join('')}</datalist>
+            <span data-err="city" class="hidden text-error"></span>
+          </label>
           <label class="flex flex-col gap-space-1">
             <span class="font-label text-label-md text-on-surface">Tên danh mục <span class="text-error">*</span></span>
             <input id="catName" type="text" value="${escapeHtml(existing?.name ?? '')}" placeholder="Ví dụ: Di sản & Văn hóa" class="w-full min-h-[44px] px-space-4 rounded border border-border bg-surface text-body-md" />
@@ -108,7 +118,13 @@ export async function renderCategoriesPage(ctx: RouteContext): Promise<void> {
           btn.disabled = true;
           btn.textContent = 'Đang lưu...';
           try {
-            await adminCatalogService.upsertCategory(existing?.id ?? null, { name, description, status });
+            const city = panel.querySelector<HTMLInputElement>('#catCity')!.value.trim();
+            const saved = await adminCatalogService.upsertCategory(existing?.id ?? null, { city, name, description, status });
+            if (saved.city) {
+              if (!cities.includes(saved.city)) cities = [...cities, saved.city].sort((a, b) => a.localeCompare(b, 'vi'));
+              if (cityFilter) cityFilter = saved.city;
+              renderCityFilter();
+            }
             close();
             showToast(existing ? 'Đã cập nhật danh mục.' : 'Đã thêm danh mục mới.', 'success');
             await load();
@@ -134,14 +150,17 @@ export async function renderCategoriesPage(ctx: RouteContext): Promise<void> {
     });
   };
 
+  let latestListRequest = 0;
   const load = async () => {
+    const requestId = ++latestListRequest;
     const wrap = main.querySelector<HTMLElement>('#catTableWrap')!;
     const pag = main.querySelector<HTMLElement>('#catPag')!;
     beginAsyncRender(wrap, renderTableSkeleton(4));
     pag.innerHTML = '';
 
     try {
-      const res = await destinationsService.listCategories({ query, includeHidden: true, page, pageSize: 10 });
+      const res = await destinationsService.listCategories({ query, city: cityFilter || undefined, includeHidden: true, page, pageSize: 10 });
+      if (requestId !== latestListRequest) return;
       if (res.items.length === 0) {
         finishAsyncRender(
           wrap,
@@ -162,6 +181,7 @@ export async function renderCategoriesPage(ctx: RouteContext): Promise<void> {
               <thead class="bg-surface-muted border-b border-border font-label text-label-sm text-text-secondary">
                 <tr>
                   <th class="px-space-4 py-space-3">Mã</th>
+                  <th class="px-space-4 py-space-3">Thành phố</th>
                   <th class="px-space-4 py-space-3">Tên danh mục</th>
                   <th class="px-space-4 py-space-3">Mô tả</th>
                   <th class="px-space-4 py-space-3">Số địa điểm</th>
@@ -175,7 +195,8 @@ export async function renderCategoriesPage(ctx: RouteContext): Promise<void> {
                   .map(
                     (c) => `
                   <tr class="hover:bg-background">
-                    <td class="px-space-4 py-space-3 font-label text-primary tabular-nums">${escapeHtml(c.id)}</td>
+                    <td class="px-space-4 py-space-3 font-label text-primary tabular-nums">${escapeHtml(c.code ?? c.id)}</td>
+                    <td class="px-space-4 py-space-3">${escapeHtml(c.city ?? 'Chưa gán thành phố')}</td>
                     <td class="px-space-4 py-space-3 font-label text-on-surface">${escapeHtml(c.name)}</td>
                     <td class="px-space-4 py-space-3 text-text-secondary max-w-xs truncate">${escapeHtml(c.description)}</td>
                     <td class="px-space-4 py-space-3 tabular-nums">${c.destinationCount}</td>
@@ -212,6 +233,7 @@ export async function renderCategoriesPage(ctx: RouteContext): Promise<void> {
         });
       });
     } catch (err) {
+      if (requestId !== latestListRequest) return;
       finishAsyncRender(wrap, renderErrorBanner(toUserErrorMessage(err), 'retryCat'));
       wrap.querySelector('#retryCat')?.addEventListener('click', () => void load());
     }
@@ -225,5 +247,19 @@ export async function renderCategoriesPage(ctx: RouteContext): Promise<void> {
     void load();
   });
 
-  await load();
+  const filter = main.querySelector<HTMLSelectElement>('#catCityFilter')!;
+  const renderCityFilter = () => {
+    filter.replaceChildren(new Option('Tất cả thành phố', ''), ...cities.map(c => new Option(c, c)));
+    filter.value = cityFilter;
+    filter.dispatchEvent(new Event('tl:sync'));
+  };
+  filter.addEventListener('change', () => {
+    cityFilter = filter.value;
+    page = 1;
+    void load();
+  });
+  await Promise.all([load(), adminCatalogService.listCities().then(options => {
+    cities = [...new Set([...options, ...cities])].sort((a, b) => a.localeCompare(b, 'vi'));
+    renderCityFilter();
+  }).catch(err => showToast(toUserErrorMessage(err), 'error'))]);
 }

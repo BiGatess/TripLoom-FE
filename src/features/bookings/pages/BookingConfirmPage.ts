@@ -1,3 +1,5 @@
+import type { CreateBookingRequest } from '@/api/contracts';
+import { sessionStore } from '@/app/session-store';
 import type { RouteContext } from '@/app/router';
 import { isAppError, toUserErrorMessage } from '@/api/errors';
 import { bookingsService } from '@/features/bookings/bookings.service';
@@ -12,12 +14,17 @@ import { formatDateVi, formatVnd } from '@/shared/utils/format';
 
 export async function renderBookingConfirmPage(ctx: RouteContext): Promise<void> {
   const serviceId = ctx.params.serviceId ?? '';
-  let serviceDate = ctx.query.get('date') || '2027-01-16';
+  let serviceDate = ctx.query.get('date') || new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
   const rawInitialGuests = Number(ctx.query.get('guests') || '2');
   let guestCount = Number.isInteger(rawInitialGuests) && rawInitialGuests >= 1 ? rawInitialGuests : 2;
   let contactNameState: string | null = null;
   let contactPhoneState: string | null = null;
-  let idempotencyKey = `IDEMP_${serviceId}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  let lastPayload = '';
+  let requestKey = '';
+  const ownerId = sessionStore.user?.id;
+  if (!ownerId) return;
+  const storageKey = `triploom:booking:${ownerId}:${serviceId}`;
+
 
   const main = renderMemberShell({
     container: ctx.container,
@@ -34,9 +41,7 @@ export async function renderBookingConfirmPage(ctx: RouteContext): Promise<void>
     if (currentNameEl) contactNameState = currentNameEl.value;
     if (currentPhoneEl) contactPhoneState = currentPhoneEl.value;
 
-    if (!root.children.length || priceChangeBanner) {
-      root.innerHTML = renderLoadingSkeleton(2);
-    }
+    root.innerHTML = renderLoadingSkeleton(2);
     try {
       const [svc, profile, avail] = await Promise.all([
         servicesService.getDetail(serviceId),
@@ -45,9 +50,9 @@ export async function renderBookingConfirmPage(ctx: RouteContext): Promise<void>
       ]);
 
       const contactName = contactNameState ?? profile.fullName;
-      const contactPhone = contactPhoneState ?? (profile.phone || '0905 123 456');
+      const contactPhone = contactPhoneState ?? (profile.phone || '');
       const estimatedTotal = svc.pricePerGuestVnd * guestCount;
-      const canSubmit = svc.effectivelyBookable && avail.remainingCapacity >= guestCount && guestCount >= 1;
+      const canSubmit = svc.effectivelyBookable && avail.available && avail.remainingCapacity >= guestCount && guestCount >= 1;
 
       root.innerHTML = `
         <div class="flex flex-col gap-space-6">
@@ -59,7 +64,7 @@ export async function renderBookingConfirmPage(ctx: RouteContext): Promise<void>
               <span>Quay lại chi tiết dịch vụ</span>
             </a>
             <h1 class="font-headline text-headline-lg text-on-surface">Xác nhận đặt dịch vụ</h1>
-            <p class="font-body text-body-md text-text-secondary">Kiểm tra lại ngày sử dụng, số khách và thông tin liên hệ trước khi tạo đơn giữ chỗ 15 phút.</p>
+            <p class="font-body text-body-md text-text-secondary">Kiểm tra ngày sử dụng, số khách và thông tin liên hệ trước khi xác nhận.</p>
           </div>
 
           ${
@@ -114,7 +119,7 @@ export async function renderBookingConfirmPage(ctx: RouteContext): Promise<void>
               </label>
 
               <p class="font-body text-label-sm text-text-secondary bg-surface-muted p-space-3 rounded-lg">
-                Đơn đặt dịch vụ được quản lý nội bộ trên TripLoom. Giá hiển thị ở đây là ước tính; sau khi bấm xác nhận, máy chủ sẽ chụp đơn giá, tính tổng tiền chính thức và giữ chỗ trong 15 phút để thanh toán qua SePay.
+                ${svc.pricePerGuestVnd === 0 ? 'Dịch vụ miễn phí. Đơn được xác nhận ngay khi còn đủ chỗ.' : 'Khi tạo đơn, TripLoom sẽ kiểm tra giá chính thức và giữ chỗ trong 15 phút.'}
               </p>
             </section>
 
@@ -149,9 +154,9 @@ export async function renderBookingConfirmPage(ctx: RouteContext): Promise<void>
                 ${!canSubmit ? 'disabled' : ''}
                 class="w-full min-h-[44px] px-space-6 rounded bg-primary text-on-primary hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed font-label text-label-lg transition-colors"
               >
-                Xác nhận đặt và thanh toán
+                ${svc.pricePerGuestVnd === 0 ? 'Xác nhận đặt miễn phí' : 'Xác nhận đặt dịch vụ'}
               </button>
-              <p class="font-body text-label-sm text-text-secondary text-center">Chưa bắt đầu đếm ngược 15 phút cho đến khi máy chủ tạo đơn thành công.</p>
+              <p class="font-body text-label-sm text-text-secondary text-center">${svc.pricePerGuestVnd === 0 ? 'Tổng tiền thanh toán là 0 đồng.' : 'Thời gian giữ chỗ bắt đầu khi tạo đơn thành công.'}</p>
             </aside>
           </form>
         </div>
@@ -176,7 +181,6 @@ export async function renderBookingConfirmPage(ctx: RouteContext): Promise<void>
           return;
         }
         serviceDate = val;
-        idempotencyKey = `IDEMP_${serviceId}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
         void load();
       });
 
@@ -195,14 +199,13 @@ export async function renderBookingConfirmPage(ctx: RouteContext): Promise<void>
         }
         setFieldErr('guestCount', null);
         guestCount = raw;
-        idempotencyKey = `IDEMP_${serviceId}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
         const gEl = root.querySelector('#b01SumGuests');
         const fEl = root.querySelector('#b01SumFormula');
         const tEl = root.querySelector('#b01SumTotal');
         if (gEl) gEl.textContent = `${guestCount} khách`;
         if (fEl) fEl.textContent = `Tổng tạm tính (${guestCount} × ${formatVnd(svc.pricePerGuestVnd)})`;
         if (tEl) tEl.textContent = formatVnd(guestCount * svc.pricePerGuestVnd);
-        if (btn) btn.disabled = !svc.effectivelyBookable;
+        if (btn) btn.disabled = !svc.effectivelyBookable || !avail.available;
       });
 
       root.querySelector<HTMLFormElement>('#b01Form')?.addEventListener('submit', async (e) => {
@@ -231,23 +234,25 @@ export async function renderBookingConfirmPage(ctx: RouteContext): Promise<void>
         if (invalid) return;
 
         btn.disabled = true;
-        btn.textContent = 'Đang tạo đơn giữ chỗ...';
+        const fields = root.querySelectorAll<HTMLInputElement>('form input');
+        fields.forEach(field => { field.disabled = true; });
+        btn.textContent = 'Đang tạo đơn...';
         try {
-          const { booking } = await bookingsService.createBooking({
-            serviceId: svc.id,
-            serviceDate,
-            guestCount,
-            contactName: cName,
-            contactPhone: cPhone,
+          const payload = {
+            serviceId: svc.id, serviceDate, guestCount, contactName: cName, contactPhone: cPhone,
             acknowledgedUnitPriceVnd: svc.pricePerGuestVnd,
-            idempotencyKey,
-          });
-          showToast(`Đã tạo đơn ${booking.id}. Thời gian giữ chỗ là 15 phút.`, 'success');
-          ctx.navigate(`/thanh-toan/${encodeURIComponent(booking.id)}`, { replace: true });
+          };
+          const signature = JSON.stringify(payload);
+          if (signature !== lastPayload) {
+            lastPayload = signature;
+            requestKey = crypto.randomUUID();
+          }
+          const request = { ...payload, idempotencyKey: requestKey };
+          sessionStorage.setItem(storageKey, JSON.stringify(request));
+          await submitIntent(request);
         } catch (err) {
           if (isAppError(err)) {
-            if (err.code === 'PRICE_CHANGED') {
-              idempotencyKey = `IDEMP_${serviceId}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+            if (err.code === 'PRICE_CHANGED' || err.code === 'INSUFFICIENT_CAPACITY') {
               await load(err.message);
               return;
             }
@@ -257,8 +262,9 @@ export async function renderBookingConfirmPage(ctx: RouteContext): Promise<void>
             alertEl.textContent = toUserErrorMessage(err);
             alertEl.classList.remove('hidden');
           }
+          fields.forEach(field => { field.disabled = false; });
           btn.disabled = false;
-          btn.textContent = 'Xác nhận đặt và thanh toán';
+          btn.textContent = 'Xác nhận đặt dịch vụ';
         }
       });
     } catch (err) {
@@ -271,5 +277,56 @@ export async function renderBookingConfirmPage(ctx: RouteContext): Promise<void>
     }
   };
 
-  await load();
+  async function submitIntent(request: CreateBookingRequest) {
+    try {
+      // Another tab may have switched accounts since this form was opened.
+      const session = await sessionStore.refresh();
+      if (session.user?.id !== ownerId) {
+        root.innerHTML = renderErrorBanner('Phiên đăng nhập đã thay đổi. Hãy mở lại trang bằng tài khoản đã đặt.');
+        return;
+      }
+      const { booking } = await bookingsService.createBooking(request);
+      sessionStorage.removeItem(storageKey);
+      if (!root.isConnected || sessionStore.user?.id !== ownerId) return;
+      const free = booking.paymentStatus === 'NOT_REQUIRED';
+      showToast(free ? 'Đã xác nhận · Miễn phí' : `Đã ghi nhận đơn ${booking.id}.`, 'success');
+      const path = booking.status === 'PENDING_PAYMENT' && booking.paymentStatus === 'PENDING'
+        ? '/thanh-toan/' : '/don-dich-vu/';
+      ctx.navigate(path + encodeURIComponent(booking.id), { replace: true });
+    } catch (err) {
+      if (isAppError(err) && err.status >= 400 && err.status < 500 && err.status !== 408) {
+        // A definitive rejection allows the customer to edit and start a new attempt.
+        if (err.status !== 401 && err.status !== 403) sessionStorage.removeItem(storageKey);
+        else {
+          showRecovery(request, err);
+          return;
+        }
+        throw err;
+      }
+      showRecovery(request, err);
+    }
+  }
+
+  function showRecovery(request: CreateBookingRequest, err: unknown) {
+    if (!root.isConnected) return;
+    root.innerHTML = renderErrorBanner(`${toUserErrorMessage(err)} Thử lại để tra cứu đúng lần đặt này.`, 'retryBooking');
+    root.querySelector('#retryBooking')?.addEventListener('click', () => void recover(request), { once: true });
+  }
+
+  async function recover(request: CreateBookingRequest) {
+    root.innerHTML = renderLoadingSkeleton(2);
+    try {
+      await submitIntent(request);
+    } catch (err) {
+      serviceDate = request.serviceDate;
+      guestCount = request.guestCount;
+      contactNameState = request.contactName;
+      contactPhoneState = request.contactPhone;
+      await load(toUserErrorMessage(err));
+    }
+  }
+
+  const saved = sessionStorage.getItem(storageKey);
+  if (saved) await recover(JSON.parse(saved) as CreateBookingRequest);
+  else await load();
 }

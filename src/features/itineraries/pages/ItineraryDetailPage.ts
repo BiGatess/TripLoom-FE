@@ -15,6 +15,8 @@ import { formatDateTimeVi, formatDateVi, formatVnd } from '@/shared/utils/format
 
 export async function renderItineraryDetailPage(ctx: RouteContext): Promise<void> {
   const itineraryId = ctx.params.draftId ?? ctx.params.id ?? '';
+  let disposed = false;
+  ctx.onCleanup(() => { disposed = true; });
   let activeDayNumber = 1;
   let current: Itinerary | null = null;
   let publicDestinations: Destination[] = [];
@@ -32,15 +34,17 @@ export async function renderItineraryDetailPage(ctx: RouteContext): Promise<void
     try {
       const [it, destRes] = await Promise.all([
         itinerariesService.getItinerary(itineraryId),
-        destinationsService.listDestinations({ page: 1, pageSize: 50 }),
+        destinationsService.destinationOptions(),
       ]);
+      if (disposed) return;
       current = it;
-      publicDestinations = destRes.items;
+      publicDestinations = destRes;
       if (!it.days.some((d) => d.dayNumber === activeDayNumber)) {
         activeDayNumber = it.days[0]?.dayNumber ?? 1;
       }
       renderView();
     } catch (err) {
+      if (disposed) return;
       if (isAppError(err) && (err.code === 'NOT_FOUND' || err.code === 'FORBIDDEN')) {
         renderErrorPage(ctx, {
           code: err.code === 'FORBIDDEN' ? '403' : '404',
@@ -118,7 +122,7 @@ export async function renderItineraryDetailPage(ctx: RouteContext): Promise<void
           <label class="flex flex-col gap-space-1">
             <span class="font-label text-label-md text-on-surface">Chi phí tham khảo toàn đoàn (${it.partySize} khách, VND)</span>
             <input id="u06Cost" type="number" min="0" step="1000" value="${existing?.estimatedGroupCostVnd ?? ''}" placeholder="Để trống nếu chưa có thông tin giá" class="w-full min-h-[44px] px-space-3 rounded border border-border bg-surface text-body-md tabular-nums" />
-            <span class="text-label-sm text-text-secondary">Nhập 0 nếu miễn phí; để trống nếu chưa rõ chi phí.</span>
+            <span class="text-label-sm text-text-secondary">Địa điểm lấy giá từ danh mục theo số khách. Với ghi chú, có thể nhập chi phí dự kiến hoặc để trống.</span>
             <span data-err="estimatedGroupCostVnd" class="hidden text-body-md text-error"></span>
           </label>
 
@@ -140,22 +144,20 @@ export async function renderItineraryDetailPage(ctx: RouteContext): Promise<void
         const costInput = panel.querySelector<HTMLInputElement>('#u06Cost');
         const alertEl = panel.querySelector<HTMLElement>('#u06Alert');
 
-        panel.querySelectorAll<HTMLInputElement>('input[name="actType"]').forEach((r) => {
-          r.addEventListener('change', () => {
-            if (r.value === 'REST_NOTE') destWrap?.classList.add('hidden');
-            else destWrap?.classList.remove('hidden');
-          });
-        });
-
-        destSelect?.addEventListener('change', () => {
-          const picked = publicDestinations.find((d) => d.id === destSelect.value);
-          if (picked) {
-            if (titleInput && !titleInput.value.trim()) titleInput.value = `Tham quan ${picked.name}`;
-            if (costInput) {
-              costInput.value = picked.estimatedCostVnd === null ? '' : String(picked.estimatedCostVnd * it.partySize);
-            }
+        const syncCost = () => {
+          const linked = panel.querySelector<HTMLInputElement>('input[name="actType"]:checked')?.value === 'DESTINATION';
+          destWrap?.classList.toggle('hidden', !linked);
+          if (!costInput) return;
+          costInput.readOnly = linked;
+          if (linked) {
+            const dest = publicDestinations.find(d => d.id === destSelect?.value);
+            costInput.value = dest?.estimatedCostVnd == null ? '' : String(dest.estimatedCostVnd * it.partySize);
+            if (dest && titleInput && !titleInput.value.trim()) titleInput.value = `Tham quan ${dest.name}`;
           }
-        });
+        };
+        syncCost();
+        panel.querySelectorAll<HTMLInputElement>('input[name="actType"]').forEach(r => r.addEventListener('change', syncCost));
+        destSelect?.addEventListener('change', syncCost);
 
         panel.querySelector('[data-u06-cancel]')?.addEventListener('click', close);
 
@@ -275,15 +277,23 @@ export async function renderItineraryDetailPage(ctx: RouteContext): Promise<void
 
         panel.querySelector('[data-u07-cancel]')?.addEventListener('click', close);
 
+        promptInput.addEventListener('input', () => {
+          preview = null;
+          applyBtn.disabled = true;
+          previewArea.classList.add('hidden');
+        });
+
         genBtn.addEventListener('click', async () => {
           if (genBtn.disabled) return;
           alertEl.classList.add('hidden');
           genBtn.disabled = true;
+          promptInput.readOnly = true;
           genBtn.textContent = 'Đang tạo gợi ý...';
           applyBtn.disabled = true;
 
           try {
-            preview = await itinerariesService.previewRegenerateDay(it.id, activeDay.dayNumber, promptInput.value);
+            preview = await itinerariesService.previewRegenerateDay(it.id, activeDay.dayNumber, promptInput.value, it.version);
+            if (disposed || !panel.isConnected) return;
             previewArea.classList.remove('hidden');
             previewArea.classList.add('flex');
             previewArea.innerHTML = `
@@ -331,6 +341,7 @@ export async function renderItineraryDetailPage(ctx: RouteContext): Promise<void
             alertEl.textContent = toUserErrorMessage(err);
             alertEl.classList.remove('hidden');
           } finally {
+            promptInput.readOnly = false;
             genBtn.disabled = false;
             genBtn.innerHTML = `<span class="material-symbols-outlined text-[18px]">auto_awesome</span><span>Xem trước gợi ý AI</span>`;
           }
@@ -362,6 +373,7 @@ export async function renderItineraryDetailPage(ctx: RouteContext): Promise<void
   };
 
   const renderView = () => {
+    if (disposed) return;
     if (!current) return;
     const it = current;
     const expired = isDraftExpired(it);
@@ -398,7 +410,7 @@ export async function renderItineraryDetailPage(ctx: RouteContext): Promise<void
                    <span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5">pending_actions</span>
                    <div>
                      <p class="font-label text-label-md">Đang có thay đổi nháp chưa lưu chính thức</p>
-                     <p class="font-body text-body-md">Bản đã lưu trong Lịch sử vẫn giữ nguyên cho đến khi bạn bấm <strong>Lưu lịch trình</strong>.</p>
+                     <p class="font-body text-body-md">Bấm <strong>Lưu lịch trình</strong> để cập nhật bản chính.${it.draftExpiresAt ? ` Bản chỉnh sửa hết hạn ${escapeHtml(formatDateTimeVi(it.draftExpiresAt))}.` : ''}</p>
                    </div>
                  </div>
                  <button type="button" id="discardDraftBtn" class="min-h-[40px] px-space-4 rounded border border-warning text-on-warning-bg bg-surface hover:bg-warning-bg/50 font-label text-label-sm">Khôi phục bản đã lưu</button>
@@ -561,12 +573,16 @@ export async function renderItineraryDetailPage(ctx: RouteContext): Promise<void
     });
 
     const runReorder = async (actId: string, action: 'MOVE_UP' | 'MOVE_DOWN') => {
+      if (root.inert) return;
+      root.inert = true;
       try {
         current = await itinerariesService.reorderOrDeleteActivity(it.id, activeDayNumber, actId, action, it.version);
         renderView();
       } catch (err) {
         showToast(toUserErrorMessage(err), 'error');
         if (isAppError(err) && err.code === 'CONFLICT') await load();
+      } finally {
+        root.inert = false;
       }
     };
 
@@ -608,7 +624,7 @@ export async function renderItineraryDetailPage(ctx: RouteContext): Promise<void
         confirmLabel: 'Khôi phục bản đã lưu',
         destructive: true,
         onConfirm: async () => {
-          current = await itinerariesService.discardChanges(it.id);
+          current = await itinerariesService.discardChanges(it.id, it.version);
           showToast('Đã khôi phục lại phiên bản lịch trình đã lưu chính thức.', 'info');
           renderView();
         },
@@ -620,11 +636,14 @@ export async function renderItineraryDetailPage(ctx: RouteContext): Promise<void
       if (saveBtn.disabled) return;
       saveBtn.disabled = true;
       saveBtn.textContent = 'Đang lưu chính thức...';
+      root.inert = true;
       try {
         const saved = await itinerariesService.saveItinerary(it.id, it.version);
+        if (disposed) return;
         current = saved;
         showToast(`Đã lưu lịch trình chính thức (${saved.id}) vào Lịch sử lịch trình.`, 'success');
         if (it.isDraft) {
+          root.innerHTML = renderLoadingSkeleton(2);
           ctx.navigate(`/lich-trinh/${encodeURIComponent(saved.id)}`, { replace: true });
         } else {
           renderView();
@@ -634,6 +653,8 @@ export async function renderItineraryDetailPage(ctx: RouteContext): Promise<void
         saveBtn.disabled = false;
         saveBtn.textContent = it.isDraft ? 'Lưu lịch trình chính thức' : 'Lưu lịch trình';
         if (isAppError(err) && err.code === 'CONFLICT') await load();
+      } finally {
+        root.inert = false;
       }
     });
   };

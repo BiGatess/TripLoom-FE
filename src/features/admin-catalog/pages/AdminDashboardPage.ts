@@ -383,7 +383,7 @@ export async function renderAdminDashboardPage(ctx: RouteContext): Promise<void>
                   </div>
                 </div>
 
-                <a href="/quan-tri/thanh-toan" class="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md no-underline shadow-sm transition-colors">
+                <a href="/admin/payments" class="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md no-underline shadow-sm transition-colors">
                   <span class="material-symbols-outlined text-[18px]" aria-hidden="true">account_balance</span>
                   <span>Giao dịch SePay</span>
                 </a>
@@ -569,7 +569,7 @@ export async function renderAdminDashboardPage(ctx: RouteContext): Promise<void>
                 </div>
                 ${
                   hasBackofficePermission(user, 'STAFF_DESTINATION')
-                    ? `<a href="/quan-tri/dia-diem" class="px-3.5 py-1.5 rounded-full border border-border bg-background hover:border-primary/40 hover:text-primary font-label text-label-sm text-on-surface no-underline transition-colors">Quản lý điểm đến →</a>`
+                    ? `<a href="/admin/destinations" class="px-3.5 py-1.5 rounded-full border border-border bg-background hover:border-primary/40 hover:text-primary font-label text-label-sm text-on-surface no-underline transition-colors">Quản lý điểm đến →</a>`
                     : ''
                 }
               </div>
@@ -943,7 +943,7 @@ export async function renderAdminDashboardPage(ctx: RouteContext): Promise<void>
           sub: `${stats.confirmedBookings} đơn đã xác nhận`,
           icon: 'receipt_long',
           tone: 'bg-warning-bg text-on-warning-bg',
-          href: '/quan-tri/booking',
+          href: '/admin/bookings',
         });
       }
       if (hasBackofficePermission(user, 'STAFF_REVIEW')) {
@@ -953,7 +953,7 @@ export async function renderAdminDashboardPage(ctx: RouteContext): Promise<void>
           sub: 'Chưa hiển thị công khai',
           icon: 'fact_check',
           tone: 'bg-info-bg text-on-info-bg',
-          href: '/quan-tri/danh-gia',
+          href: '/admin/reviews',
         });
       }
       if (hasBackofficePermission(user, 'STAFF_DESTINATION')) {
@@ -963,7 +963,7 @@ export async function renderAdminDashboardPage(ctx: RouteContext): Promise<void>
           sub: 'Hiển thị trong danh mục nội bộ',
           icon: 'place',
           tone: 'bg-success-bg text-on-success-bg',
-          href: '/quan-tri/dia-diem',
+          href: '/admin/destinations',
         });
       }
       if (hasBackofficePermission(user, 'STAFF_SERVICE')) {
@@ -973,7 +973,7 @@ export async function renderAdminDashboardPage(ctx: RouteContext): Promise<void>
           sub: 'Gắn với địa điểm công khai',
           icon: 'confirmation_number',
           tone: 'bg-primary-light text-primary',
-          href: '/quan-tri/dich-vu',
+          href: '/admin/services',
         });
       }
 

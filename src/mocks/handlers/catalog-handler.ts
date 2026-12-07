@@ -84,7 +84,29 @@ export function hydrateService(db: MockDatabase, svc: TravelService): TravelServ
   };
 }
 
+export async function mockListCities(): Promise<string[]> {
+  const db = loadMockDb();
+  assertNetworkAvailable(db);
+  requireAdminAccount(db);
+  return db.cities ?? [];
+}
+
+export async function mockCreateCity(name: string): Promise<{ name: string }> {
+  return mutateMockDb(db => {
+    assertNetworkAvailable(db);
+    requireAdminAccount(db);
+    const cities = db.cities ??= [];
+    const value = name.trim();
+    if (!value || cities.some(c => c.toLowerCase() === value.toLowerCase())) {
+      throw new AppError({ code: 'VALIDATION_ERROR', message: 'Tên thành phố trống hoặc đã tồn tại.' });
+    }
+    cities.push(value);
+    return { name: value };
+  });
+}
+
 export async function mockListCategories(params?: {
+  city?: string;
   query?: string;
   includeHidden?: boolean;
   page?: number;
@@ -99,6 +121,7 @@ export async function mockListCategories(params?: {
       ...c,
       destinationCount: db.destinations.filter((d) => d.categoryId === c.id).length,
     }))
+    .filter((c) => !params?.city || c.city === params.city)
     .filter((c) => (params?.includeHidden ? true : c.status === 'ACTIVE'))
     .filter((c) => (!q ? true : c.name.toLowerCase().includes(q) || c.description.toLowerCase().includes(q)));
 
@@ -128,7 +151,13 @@ export async function mockUpsertCategory(id: string | null, req: UpsertCategoryR
       });
     }
 
-    const dup = db.categories.find((c) => c.name.toLowerCase() === name.toLowerCase() && c.id !== id);
+    const enteredCity = req.city.trim().replace(/\s+/g, ' ');
+    if (enteredCity.length < 2 || enteredCity.length > 100) {
+      throw new AppError({ code: 'VALIDATION_ERROR', message: 'Tên thành phố phải từ 2 đến 100 ký tự.' });
+    }
+    const cities = db.cities ??= [];
+    const city = cities.find(c => c.toLowerCase() === enteredCity.toLowerCase()) ?? enteredCity;
+    const dup = db.categories.find(c => c.city === city && c.name.toLowerCase() === name.toLowerCase() && c.id !== id);
     if (dup) {
       throw new AppError({
         code: 'CONFLICT',
@@ -140,7 +169,9 @@ export async function mockUpsertCategory(id: string | null, req: UpsertCategoryR
 
     const nowIso = new Date(getMockNowMs()).toISOString();
     if (!id) {
+      if (!cities.includes(city)) cities.push(city);
       const newCat: Category = {
+        city,
         id: `CAT${String(db.counters.category++).padStart(2, '0')}`,
         slug: name
           .toLowerCase()
@@ -178,6 +209,11 @@ export async function mockUpsertCategory(id: string | null, req: UpsertCategoryR
     }
     const prevName = existing.name;
     const prevStatus = existing.status;
+    if (existing.city !== city && db.destinations.some(d => d.categoryId === id && d.region !== city)) {
+      throw new AppError({ code: 'CONFLICT', status: 409, message: 'Danh mục còn địa điểm thuộc thành phố khác.' });
+    }
+    if (!cities.includes(city)) cities.push(city);
+    existing.city = city;
     existing.name = name;
     existing.description = description;
     existing.status = req.status;
@@ -311,7 +347,7 @@ export async function mockUpsertDestination(
     const name = req.name.trim();
     if (name.length < 2 || name.length > 150) fieldErrors.name = 'Tên địa điểm phải từ 2 đến 150 ký tự.';
     if (!req.region.trim()) fieldErrors.region = 'Vui lòng chọn tỉnh/thành hoặc khu vực.';
-    if (!db.categories.some((c) => c.id === req.categoryId)) fieldErrors.categoryId = 'Danh mục không hợp lệ.';
+    if (!db.categories.some((c) => c.id === req.categoryId && c.city === req.region)) fieldErrors.categoryId = 'Danh mục không hợp lệ.';
     if (req.address.trim().length < 5) fieldErrors.address = 'Vui lòng nhập địa chỉ cụ thể.';
     if (req.description.trim().length < 10) fieldErrors.description = 'Mô tả cần ít nhất 10 ký tự.';
     if (req.estimatedCostVnd !== null && req.estimatedCostVnd < 0) {
@@ -419,7 +455,7 @@ export async function mockUpsertDestination(
   });
 }
 
-export async function mockToggleDestinationStatus(id: string, status: ActiveStatus): Promise<Destination> {
+export async function mockToggleDestinationStatus(id: string, status: ActiveStatus, expectedVersion?: number): Promise<Destination> {
   await simulateDelay(110);
   return mutateMockDb((db) => {
     assertNetworkAvailable(db);
@@ -427,6 +463,9 @@ export async function mockToggleDestinationStatus(id: string, status: ActiveStat
     const existing = db.destinations.find((d) => d.id === id);
     if (!existing) {
       throw new AppError({ code: 'NOT_FOUND', status: 404, message: 'Không tìm thấy địa điểm.' });
+    }
+    if (expectedVersion !== undefined && existing.version !== expectedVersion) {
+      throw new AppError({ code: 'CONFLICT', status: 409, message: 'Dữ liệu đã thay đổi. Vui lòng tải lại.' });
     }
     const prev = existing.status;
     const nowIso = new Date(getMockNowMs()).toISOString();
@@ -517,7 +556,7 @@ export async function mockCheckServiceAvailability(
     .filter((b) => {
       if (b.serviceId !== svc.id || b.serviceDate !== serviceDate) return false;
       if (b.status === 'CONFIRMED') return true;
-      if (b.status === 'PENDING_PAYMENT' && new Date(b.expiresAt).getTime() > nowMs) return true;
+      if (b.status === 'PENDING_PAYMENT' && new Date(b.expiresAt ?? 0).getTime() > nowMs) return true;
       return false;
     })
     .reduce((sum, b) => sum + b.guestCount, 0);
@@ -575,7 +614,7 @@ export async function mockUpsertService(id: string | null, req: UpsertServiceReq
         destinationId: dest!.id,
         destinationName: dest!.name,
         name: req.name.trim(),
-        serviceType: req.serviceType.trim() || 'Trải nghiệm',
+        serviceType: req.serviceType.trim(),
         description: req.description.trim(),
         imageUrl: req.imageUrl.trim() || dest!.imageUrl,
         galleryUrls: (req.galleryUrls ?? []).map((u) => u.trim()).filter(Boolean).slice(0, 4),
@@ -620,7 +659,7 @@ export async function mockUpsertService(id: string | null, req: UpsertServiceReq
     existing.destinationId = dest!.id;
     existing.destinationName = dest!.name;
     existing.name = req.name.trim();
-    existing.serviceType = req.serviceType.trim() || 'Trải nghiệm';
+    existing.serviceType = req.serviceType.trim();
     existing.description = req.description.trim();
     existing.imageUrl = req.imageUrl.trim() || dest!.imageUrl;
     existing.galleryUrls = (req.galleryUrls ?? []).map((u) => u.trim()).filter(Boolean).slice(0, 4);
@@ -650,7 +689,7 @@ export async function mockUpsertService(id: string | null, req: UpsertServiceReq
   });
 }
 
-export async function mockToggleServiceStatus(id: string, status: ActiveStatus): Promise<TravelService> {
+export async function mockToggleServiceStatus(id: string, status: ActiveStatus, expectedVersion?: number): Promise<TravelService> {
   await simulateDelay(110);
   return mutateMockDb((db) => {
     assertNetworkAvailable(db);
@@ -658,6 +697,9 @@ export async function mockToggleServiceStatus(id: string, status: ActiveStatus):
     const existing = db.services.find((s) => s.id === id);
     if (!existing) {
       throw new AppError({ code: 'NOT_FOUND', status: 404, message: 'Không tìm thấy dịch vụ.' });
+    }
+    if (expectedVersion !== undefined && existing.version !== expectedVersion) {
+      throw new AppError({ code: 'CONFLICT', status: 409, message: 'Dữ liệu đã thay đổi. Vui lòng tải lại.' });
     }
     const prev = existing.status;
     const nowIso = new Date(getMockNowMs()).toISOString();
@@ -876,6 +918,10 @@ export async function mockModerateReview(reviewId: string, req: ModerateReviewRe
     const review = db.reviews.find((r) => r.id === reviewId);
     if (!review) {
       throw new AppError({ code: 'NOT_FOUND', status: 404, message: 'Không tìm thấy đánh giá cần kiểm duyệt.' });
+    }
+
+    if (review.updatedAt !== req.expectedUpdatedAt) {
+      throw new AppError({ code: 'CONFLICT', status: 409, message: 'Đánh giá đã thay đổi. Vui lòng mở lại.' });
     }
 
     // Người kiểm duyệt TUYỆT ĐỐI KHÔNG sửa comment hay rating của người dùng

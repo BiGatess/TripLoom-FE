@@ -44,11 +44,11 @@ export async function renderResetPasswordPage(ctx: RouteContext): Promise<void> 
         <section class="w-full max-w-lg bg-surface border border-border rounded-xl shadow-md p-space-6 md:p-space-8 flex flex-col gap-space-6">
           <div class="flex flex-col gap-space-1">
             <h1 class="font-headline text-headline-lg text-on-surface">Đặt mật khẩu mới</h1>
-            <p class="font-body text-body-md text-text-secondary">Nhập mã 6 chữ số đã gửi tới hộp thư và tạo mật khẩu mới. Sau khi đổi thành công, bạn sẽ cần đăng nhập lại.</p>
+            <p class="font-body text-body-md text-text-secondary">Nếu tài khoản đủ điều kiện, bạn sẽ nhận được mã để chọn mật khẩu mới. Sau khi cập nhật, hãy đăng nhập lại.</p>
           </div>
 
           <div id="resetContainer" class="flex flex-col gap-space-4">
-            ${renderOtpInfoBox(state.email, state.maskedEmail)}
+            ${renderOtpInfoBox(state.email, state.maskedEmail, 'PASSWORD_RESET')}
             <div id="resetAlert" role="alert" class="${initialLoadErr ? '' : 'hidden'} p-space-3 rounded-lg bg-error-bg text-on-error-bg font-body text-body-md">${escapeHtml(initialLoadErr)}</div>
 
             <form id="resetForm" novalidate class="flex flex-col gap-space-4">
