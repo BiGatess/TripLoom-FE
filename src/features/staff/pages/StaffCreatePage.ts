@@ -10,8 +10,8 @@ export function renderStaffCreatePage(ctx: RouteContext): void {
     container: ctx.container,
     activeNav: 'staff',
     breadcrumbs: [
-      { label: 'Quản trị', href: '/quan-tri' },
-      { label: 'Nhân viên', href: '/quan-tri/nhan-vien' },
+      { label: 'Quản trị', href: '/admin' },
+      { label: 'Nhân viên', href: '/admin/staff' },
       { label: 'Thêm nhân viên' },
     ],
     contentHtml: `
@@ -21,7 +21,7 @@ export function renderStaffCreatePage(ctx: RouteContext): void {
             <h1 class="font-headline text-headline-lg text-on-surface">Thêm nhân viên mới</h1>
             <p class="font-body text-body-md text-text-secondary">Tài khoản tạo mới sẽ ở trạng thái Chờ kích hoạt (INVITED) và gửi mã kích hoạt qua email để nhân viên tự đặt mật khẩu.</p>
           </div>
-          <a href="/quan-tri/nhan-vien" class="tl-back-btn shrink-0">
+          <a href="/admin/staff" class="tl-back-btn shrink-0">
             <span class="tl-back-icon" aria-hidden="true">
               <span class="material-symbols-outlined text-[16px]">arrow_back</span>
             </span>
@@ -78,7 +78,7 @@ export function renderStaffCreatePage(ctx: RouteContext): void {
           </section>
 
           <div class="flex justify-end gap-space-3">
-            <a href="/quan-tri/nhan-vien" class="min-h-[44px] px-space-4 rounded border border-border bg-surface text-on-surface hover:bg-surface-muted font-label text-label-md inline-flex items-center">Hủy</a>
+            <a href="/admin/staff" class="min-h-[44px] px-space-4 rounded border border-border bg-surface text-on-surface hover:bg-surface-muted font-label text-label-md inline-flex items-center">Hủy</a>
             <button type="submit" id="a13SubmitBtn" class="min-h-[44px] px-space-6 rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-lg">Tạo nhân viên &amp; gửi mã kích hoạt</button>
           </div>
         </form>
@@ -121,7 +121,7 @@ export function renderStaffCreatePage(ctx: RouteContext): void {
       } else {
         showToast(`Đã tạo nhân viên ${staff.staffCode} và gửi mã kích hoạt tới ${staff.email}.`, 'success');
       }
-      ctx.navigate(`/quan-tri/nhan-vien/${encodeURIComponent(staff.id)}`);
+      ctx.navigate(`/admin/staff/${encodeURIComponent(staff.id)}`);
     } catch (err) {
       if (isAppError(err)) {
         Object.entries(err.fieldErrors).forEach(([k, v]) => {

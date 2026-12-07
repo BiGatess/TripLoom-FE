@@ -26,6 +26,16 @@ export function resetMockClock(): void {
   mockClockOffsetMs = 0;
 }
 
+function attachLegacyCities(db: MockDatabase): MockDatabase {
+  if (db.cities) return db;
+  db.cities = [...new Set(db.destinations.map(d => d.region))];
+  for (const category of db.categories) {
+    const regions = new Set(db.destinations.filter(d => d.categoryId === category.id).map(d => d.region));
+    category.city = regions.size === 1 ? [...regions][0] : null;
+  }
+  return db;
+}
+
 export function loadMockDb(): MockDatabase {
   if (memoryDb) return memoryDb;
 
@@ -35,7 +45,7 @@ export function loadMockDb(): MockDatabase {
       if (raw) {
         const parsed = JSON.parse(raw) as MockDatabase;
         if (parsed && parsed.schemaVersion === MOCK_SCHEMA_VERSION) {
-          memoryDb = parsed;
+          memoryDb = attachLegacyCities(parsed);
           return memoryDb;
         }
       }
@@ -44,7 +54,7 @@ export function loadMockDb(): MockDatabase {
     }
   }
 
-  memoryDb = createSeedDatabase(getMockNowMs());
+  memoryDb = attachLegacyCities(createSeedDatabase(getMockNowMs()));
   saveMockDb(memoryDb);
   return memoryDb;
 }
@@ -62,7 +72,7 @@ export function saveMockDb(db: MockDatabase): void {
 
 export function resetMockDatabase(nowMs?: number): MockDatabase {
   resetMockClock();
-  const fresh = createSeedDatabase(nowMs ?? Date.now());
+  const fresh = attachLegacyCities(createSeedDatabase(nowMs ?? Date.now()));
   memoryDb = fresh;
   if (hasLocalStorage()) {
     try {

@@ -21,7 +21,7 @@ export async function renderAuditLogPage(ctx: RouteContext): Promise<void> {
   const main = renderBackofficeShell({
     container: ctx.container,
     activeNav: 'audit',
-    breadcrumbs: [{ label: 'Quản trị', href: '/quan-tri' }, { label: 'Nhật ký hệ thống' }],
+    breadcrumbs: [{ label: 'Quản trị', href: '/admin' }, { label: 'Nhật ký hệ thống' }],
     contentHtml: `
       <div>
         <h1 class="font-headline text-headline-lg text-on-surface">Nhật ký &amp; chi tiết thay đổi</h1>

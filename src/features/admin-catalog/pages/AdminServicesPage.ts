@@ -20,14 +20,14 @@ export async function renderAdminServicesPage(ctx: RouteContext): Promise<void> 
   const main = renderBackofficeShell({
     container: ctx.container,
     activeNav: 'services',
-    breadcrumbs: [{ label: 'Quản trị', href: '/quan-tri' }, { label: 'Dịch vụ' }],
+    breadcrumbs: [{ label: 'Quản trị', href: '/admin' }, { label: 'Dịch vụ' }],
     contentHtml: `
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-4">
         <div>
           <h1 class="font-headline text-headline-lg text-on-surface">Quản lý dịch vụ du lịch</h1>
           <p class="font-body text-body-md text-text-secondary">Thay đổi giá dịch vụ chỉ áp dụng cho đơn mới; giá chụp của các booking đã tạo giữ nguyên.</p>
         </div>
-        <a href="/quan-tri/dich-vu/them" class="inline-flex items-center justify-center gap-space-2 min-h-[44px] px-space-6 rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md">
+        <a href="/admin/services/new" class="inline-flex items-center justify-center gap-space-2 min-h-[44px] px-space-6 rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md">
           <span class="material-symbols-outlined text-[20px]">add</span>
           <span>Thêm dịch vụ</span>
         </a>
@@ -51,7 +51,9 @@ export async function renderAdminServicesPage(ctx: RouteContext): Promise<void> 
     `,
   });
 
+  let latestListRequest = 0;
   const load = async () => {
+    const requestId = ++latestListRequest;
     const wrap = main.querySelector<HTMLElement>('#a05Table')!;
     const pag = main.querySelector<HTMLElement>('#a05Pag')!;
     beginAsyncRender(wrap, renderTableSkeleton(4));
@@ -59,6 +61,7 @@ export async function renderAdminServicesPage(ctx: RouteContext): Promise<void> 
 
     try {
       const res = await servicesService.listServices({ query, status, includeHidden: true, page, pageSize: 10 });
+      if (requestId !== latestListRequest) return;
       if (res.items.length === 0) {
         finishAsyncRender(
           wrap,
@@ -66,7 +69,7 @@ export async function renderAdminServicesPage(ctx: RouteContext): Promise<void> 
             icon: 'confirmation_number',
             title: 'Không có dịch vụ phù hợp',
             description: 'Thử điều chỉnh từ khóa lọc hoặc thêm dịch vụ mới.',
-            actionHref: '/quan-tri/dich-vu/them',
+            actionHref: '/admin/services/new',
             actionLabel: 'Thêm dịch vụ',
           }),
         );
@@ -108,7 +111,7 @@ export async function renderAdminServicesPage(ctx: RouteContext): Promise<void> 
                     <td class="px-space-4 py-space-3">${renderActiveStatusBadge(s.status)}</td>
                     <td class="px-space-4 py-space-3 text-right">
                       <div class="inline-flex items-center gap-space-2">
-                        <a href="/quan-tri/dich-vu/${encodeURIComponent(s.id)}/sua" class="min-h-[40px] px-space-3 rounded border border-border bg-surface text-on-surface hover:bg-surface-muted font-label text-label-sm inline-flex items-center">Sửa</a>
+                        <a href="/admin/services/${encodeURIComponent(s.id)}/edit" class="min-h-[40px] px-space-3 rounded border border-border bg-surface text-on-surface hover:bg-surface-muted font-label text-label-sm inline-flex items-center">Sửa</a>
                         <button type="button" data-toggle-svc="${escapeHtml(s.id)}" data-next-status="${s.status === 'ACTIVE' ? 'HIDDEN' : 'ACTIVE'}" class="min-h-[40px] px-space-3 rounded border ${
                           s.status === 'ACTIVE' ? 'border-error/40 text-error hover:bg-error-bg' : 'border-primary text-primary hover:bg-primary-light'
                         } font-label text-label-sm">
@@ -139,7 +142,7 @@ export async function renderAdminServicesPage(ctx: RouteContext): Promise<void> 
             confirmLabel: nextStatus === 'HIDDEN' ? 'Ẩn dịch vụ' : 'Kích hoạt',
             destructive: nextStatus === 'HIDDEN',
             onConfirm: async () => {
-              await adminCatalogService.toggleServiceStatus(id, nextStatus);
+              await adminCatalogService.toggleServiceStatus(id, nextStatus, res.items.find(item => item.id === id)?.version);
               showToast(`Đã cập nhật trạng thái dịch vụ ${id}.`, 'success');
               await load();
             },
@@ -158,6 +161,7 @@ export async function renderAdminServicesPage(ctx: RouteContext): Promise<void> 
         });
       });
     } catch (err) {
+      if (requestId !== latestListRequest) return;
       finishAsyncRender(wrap, renderErrorBanner(toUserErrorMessage(err), 'retryA05'));
       wrap.querySelector('#retryA05')?.addEventListener('click', () => void load());
     }

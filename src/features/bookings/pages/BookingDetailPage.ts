@@ -26,6 +26,7 @@ export async function renderBookingDetailPage(ctx: RouteContext): Promise<void> 
     try {
       const { booking: bk, payment } = await bookingsService.getMyBookingDetail(bookingId);
 
+      const free = payment.status === 'NOT_REQUIRED';
       const isConfirmed = bk.status === 'CONFIRMED';
       const isPending = bk.status === 'PENDING_PAYMENT';
       const isFailedOrCancelled = bk.status === 'CANCELLED' || bk.status === 'EXPIRED';
@@ -41,6 +42,8 @@ export async function renderBookingDetailPage(ctx: RouteContext): Promise<void> 
 
       const step1Done = true;
       const step2Done = bk.paymentStatus === 'PAID' || isConfirmed;
+      const transferHint = payment.status === 'NEEDS_REVIEW' ? 'Đang đối soát giao dịch' :
+        payment.transferInstructions ? 'Chờ nhận chuyển khoản' : 'Chưa cấu hình nhận chuyển khoản';
       const step2Active = isPending && bk.paymentStatus !== 'PAID';
       const step3Done = isConfirmed;
 
@@ -80,7 +83,7 @@ export async function renderBookingDetailPage(ctx: RouteContext): Promise<void> 
                 isPending
                   ? `<a href="/thanh-toan/${encodeURIComponent(bk.id)}" class="inline-flex items-center justify-center gap-space-2 min-h-[40px] px-space-5 rounded-lg bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md no-underline shadow-sm">
                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">qr_code_2</span>
-                       <span>Thanh toán QR</span>
+                       <span>Xem trạng thái thanh toán</span>
                      </a>`
                   : ''
               }
@@ -143,7 +146,7 @@ export async function renderBookingDetailPage(ctx: RouteContext): Promise<void> 
                     <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check</span>
                   </span>
                   <div class="min-w-0">
-                    <p class="font-label text-label-md text-on-surface">1. Tạo đơn giữ chỗ</p>
+                    <p class="font-label text-label-md text-on-surface">1. Tạo đơn dịch vụ</p>
                     <p class="font-body text-label-sm text-text-secondary truncate">${formatDateTimeVi(bk.createdAt)}</p>
                   </div>
                 </div>
@@ -153,8 +156,8 @@ export async function renderBookingDetailPage(ctx: RouteContext): Promise<void> 
                     <span class="material-symbols-outlined text-[18px]" aria-hidden="true">${step2Done ? 'check' : bk.paymentStatus === 'NEEDS_REVIEW' ? 'priority_high' : 'qr_code_2'}</span>
                   </span>
                   <div class="min-w-0">
-                    <p class="font-label text-label-md text-on-surface">2. Thanh toán SePay</p>
-                    <p class="font-body text-label-sm text-text-secondary truncate">${step2Done ? `Đã nhận ${formatVnd(payment.receivedAmountVnd)}` : step2Active ? 'Đang chờ chuyển khoản QR' : 'Chưa hoàn tất'}</p>
+                    <p class="font-label text-label-md text-on-surface">2. Thanh toán</p>
+                    <p class="font-body text-label-sm text-text-secondary truncate">${free ? 'Đã xác nhận · Miễn phí' : step2Done ? `Đã nhận ${formatVnd(payment.receivedAmountVnd)}` : step2Active ? transferHint : 'Chưa hoàn tất'}</p>
                   </div>
                 </div>
 
@@ -194,13 +197,13 @@ export async function renderBookingDetailPage(ctx: RouteContext): Promise<void> 
                   </div>
                 </div>
 
-                <div class="p-space-3.5 rounded-lg bg-surface-muted/60 border border-border flex items-start gap-space-2.5">
+                ${free ? '' : `<div class="p-space-3.5 rounded-lg bg-surface-muted/60 border border-border flex items-start gap-space-2.5">
                   <span class="material-symbols-outlined text-[20px] text-primary shrink-0 mt-0.5" aria-hidden="true">schedule</span>
                   <div class="min-w-0">
                     <p class="font-label text-label-sm text-text-secondary">Hạn giữ chỗ (15 phút)</p>
                     <p class="font-title text-title-md text-on-surface tabular-nums truncate">${formatDateTimeVi(payment.expiresAt)}</p>
                   </div>
-                </div>
+                </div>`}
               </div>
             </div>
           </section>
@@ -280,10 +283,7 @@ export async function renderBookingDetailPage(ctx: RouteContext): Promise<void> 
                   </dl>
                 </div>
 
-                <div class="p-space-3 rounded-lg bg-primary-light/50 border border-primary/20 flex items-start gap-space-2.5 text-body-md text-on-surface">
-                  <span class="material-symbols-outlined text-[19px] text-primary shrink-0 mt-0.5" aria-hidden="true">verified_user</span>
-                  <p class="font-body text-body-md text-text-secondary">${escapeHtml(bk.internalNotice)}</p>
-                </div>
+
               </div>
             </section>
 
@@ -293,7 +293,7 @@ export async function renderBookingDetailPage(ctx: RouteContext): Promise<void> 
                 <div class="flex items-center justify-between gap-space-2 border-b border-border pb-space-3">
                   <h2 class="font-headline text-headline-md text-on-surface flex items-center gap-2">
                     <span class="material-symbols-outlined text-[22px] text-primary" aria-hidden="true">payments</span>
-                    <span>Thanh toán SePay</span>
+                    <span>Thanh toán</span>
                   </h2>
                   ${renderPaymentStatusBadge(payment.status)}
                 </div>
@@ -323,18 +323,7 @@ export async function renderBookingDetailPage(ctx: RouteContext): Promise<void> 
                     <dt class="text-text-secondary">Mã thanh toán</dt>
                     <dd class="font-label text-primary tabular-nums">${escapeHtml(payment.paymentCode)}</dd>
                   </div>
-                  <div class="flex items-center justify-between gap-space-3">
-                    <dt class="text-text-secondary">Ngân hàng nhận</dt>
-                    <dd class="font-label text-on-surface text-right">${escapeHtml(payment.bankName)}</dd>
-                  </div>
-                  <div class="flex items-center justify-between gap-space-3">
-                    <dt class="text-text-secondary">Số tài khoản</dt>
-                    <dd class="font-label text-on-surface tabular-nums">${escapeHtml(payment.accountNumberDemo)}</dd>
-                  </div>
-                  <div class="flex items-center justify-between gap-space-3">
-                    <dt class="text-text-secondary">Chủ tài khoản</dt>
-                    <dd class="font-label text-on-surface text-right">${escapeHtml(payment.accountName)}</dd>
-                  </div>
+                  ${isPending ? '<div>' + transferHint + '</div>' : ''}
                 </dl>
               </section>
 

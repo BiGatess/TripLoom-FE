@@ -19,7 +19,7 @@ export function renderForgotPasswordPage(ctx: RouteContext): void {
         <section class="w-full max-w-lg bg-surface border border-border rounded-xl shadow-md p-space-6 md:p-space-8 flex flex-col gap-space-6">
           <div class="flex flex-col gap-space-1">
             <h1 class="font-headline text-headline-lg text-on-surface">Quên mật khẩu</h1>
-            <p class="font-body text-body-md text-text-secondary">Nhập email đã đăng ký. Hệ thống sẽ gửi mã 6 chữ số để bạn đặt lại mật khẩu mới.</p>
+            <p class="font-body text-body-md text-text-secondary">Nhập địa chỉ email bạn dùng với TripLoom. Nếu tài khoản đủ điều kiện, bạn sẽ nhận được mã khôi phục có hiệu lực 2 phút.</p>
           </div>
 
           <div id="forgotAlert" role="alert" class="hidden p-space-3 rounded-lg bg-error-bg text-on-error-bg font-body text-body-md"></div>

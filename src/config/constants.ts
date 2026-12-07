@@ -6,10 +6,10 @@ export const BRAND = {
 
 export const OTP_RULES = {
   codeLength: 6,
-  expiresInSeconds: 5 * 60, // 5 phút
+  expiresInSeconds: 2 * 60, // 2 phút
   resendCooldownSeconds: 60, // 60 giây
   maxSendsPerBurst: 5, // tối đa 5 lần gửi
-  burstLockoutSeconds: 15 * 60, // chờ 15 phút sau lần thứ 5
+  burstLockoutSeconds: 5 * 60, // chờ 5 phút sau lần thứ 5
   maxVerifyAttempts: 5, // tối đa 5 lần nhập sai cho 1 mã
 } as const;
 
@@ -62,5 +62,3 @@ export const PACE_LABELS: Record<'SLOW' | 'MODERATE' | 'FAST', string> = {
   MODERATE: 'Vừa phải',
   FAST: 'Nhanh',
 };
-
-export const REGIONS = ['Đà Nẵng', 'Hội An', 'Huế', 'Nha Trang', 'Đà Lạt'] as const;

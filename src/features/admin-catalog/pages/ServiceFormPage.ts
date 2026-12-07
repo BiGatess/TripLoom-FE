@@ -1,6 +1,6 @@
 import type { RouteContext } from '@/app/router';
 import { isAppError, toUserErrorMessage } from '@/api/errors';
-import type { ActiveStatus, TravelService } from '@/api/contracts';
+import type { ActiveStatus, Destination, TravelService } from '@/api/contracts';
 import { adminCatalogService } from '@/features/admin-catalog/admin-catalog.service';
 import { destinationsService } from '@/features/destinations/destinations.service';
 import { servicesService } from '@/features/services/services.service';
@@ -20,8 +20,8 @@ export async function renderServiceFormPage(ctx: RouteContext): Promise<void> {
     container: ctx.container,
     activeNav: 'services',
     breadcrumbs: [
-      { label: 'Quản trị', href: '/quan-tri' },
-      { label: 'Dịch vụ', href: '/quan-tri/dich-vu' },
+      { label: 'Quản trị', href: '/admin' },
+      { label: 'Dịch vụ', href: '/admin/services' },
       { label: isEdit ? `Chỉnh sửa ${editId}` : 'Thêm dịch vụ' },
     ],
     contentHtml: `<div id="a06Root">${renderLoadingSkeleton(2)}</div>`,
@@ -31,10 +31,14 @@ export async function renderServiceFormPage(ctx: RouteContext): Promise<void> {
 
   try {
     const [destRes, svc] = await Promise.all([
-      destinationsService.listDestinations({ includeHidden: true, pageSize: 100 }),
+      destinationsService.destinationOptions(),
       editId ? servicesService.getDetail(editId, { includeHiddenForAdmin: true }) : Promise.resolve(null),
     ]);
     const s: TravelService | null = svc;
+    const destinations: Pick<Destination, 'id' | 'name' | 'effectivelyPublic'>[] = [...destRes];
+    if (s && !destinations.some(d => d.id === s.destinationId)) {
+      destinations.push({ id: s.destinationId, name: s.destinationName, effectivelyPublic: false });
+    }
 
     root.innerHTML = `
       <div class="flex flex-col gap-space-6">
@@ -55,10 +59,11 @@ export async function renderServiceFormPage(ctx: RouteContext): Promise<void> {
             <label class="flex flex-col gap-space-1">
               <span class="font-label text-label-md text-on-surface">Địa điểm liên kết <span class="text-error">*</span></span>
               <select id="a06Dest" class="w-full min-h-[44px] px-space-3 rounded border border-border bg-surface text-body-md">
-                ${destRes.items
+                  <option value="">Chọn địa điểm</option>
+                ${destinations
                   .map(
                     (d) =>
-                      `<option value="${escapeHtml(d.id)}" ${(s?.destinationId ?? destRes.items[0]?.id) === d.id ? 'selected' : ''}>${escapeHtml(d.name)} (${escapeHtml(d.id)})${!d.effectivelyPublic ? ' — Đang ẩn' : ''}</option>`,
+                      `<option value="${escapeHtml(d.id)}" ${s?.destinationId === d.id ? 'selected' : ''}>${escapeHtml(d.name)} (${escapeHtml(d.id)})${!d.effectivelyPublic ? ' — Đang ẩn' : ''}</option>`,
                   )
                   .join('')}
               </select>
@@ -74,21 +79,21 @@ export async function renderServiceFormPage(ctx: RouteContext): Promise<void> {
 
               <label class="flex flex-col gap-space-1">
                 <span class="font-label text-label-md text-on-surface">Loại hình dịch vụ</span>
-                <input id="a06Type" type="text" value="${escapeHtml(s?.serviceType ?? 'Workshop trải nghiệm')}" class="w-full min-h-[44px] px-space-4 rounded border border-border bg-surface text-body-md" />
+                <input id="a06Type" type="text" value="${escapeHtml(s?.serviceType ?? '')}" class="w-full min-h-[44px] px-space-4 rounded border border-border bg-surface text-body-md" />
               </label>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-4">
               <label class="flex flex-col gap-space-1">
                 <span class="font-label text-label-md text-on-surface">Đơn giá / người (VND) <span class="text-error">*</span></span>
-                <input id="a06Price" type="number" min="0" step="1000" value="${s?.pricePerGuestVnd ?? 150000}" class="w-full min-h-[44px] px-space-4 rounded border border-border bg-surface text-body-md tabular-nums" />
+                <input id="a06Price" required type="number" min="0" step="1" value="${s?.pricePerGuestVnd ?? ''}" class="w-full min-h-[44px] px-space-4 rounded border border-border bg-surface text-body-md tabular-nums" />
                 <span class="text-label-sm text-text-secondary">Thay đổi đơn giá chỉ áp dụng cho các đơn đặt mới.</span>
                 <span data-err="pricePerGuestVnd" class="hidden text-body-md text-error"></span>
               </label>
 
               <label class="flex flex-col gap-space-1">
                 <span class="font-label text-label-md text-on-surface">Sức chứa tối đa / ngày (khách) <span class="text-error">*</span></span>
-                <input id="a06Cap" type="number" min="1" value="${s?.maxDailyCapacity ?? 20}" class="w-full min-h-[44px] px-space-4 rounded border border-border bg-surface text-body-md tabular-nums" />
+                <input id="a06Cap" required type="number" min="1" value="${s?.maxDailyCapacity ?? ''}" class="w-full min-h-[44px] px-space-4 rounded border border-border bg-surface text-body-md tabular-nums" />
                 <span data-err="maxDailyCapacity" class="hidden text-body-md text-error"></span>
               </label>
             </div>
@@ -141,7 +146,7 @@ export async function renderServiceFormPage(ctx: RouteContext): Promise<void> {
     root.querySelectorAll<HTMLButtonElement>('[data-a06-cancel]').forEach((cancelBtn) => {
       cancelBtn.addEventListener('click', () => {
         if (!isDirty) {
-          ctx.navigate('/quan-tri/dich-vu');
+          ctx.navigate('/admin/services');
           return;
         }
         openConfirmModal({
@@ -150,7 +155,7 @@ export async function renderServiceFormPage(ctx: RouteContext): Promise<void> {
           confirmLabel: 'Rời trang & hủy thay đổi',
           destructive: true,
           onConfirm: () => {
-            ctx.navigate('/quan-tri/dich-vu');
+            ctx.navigate('/admin/services');
           },
         });
       });
@@ -164,6 +169,11 @@ export async function renderServiceFormPage(ctx: RouteContext): Promise<void> {
       alertEl?.classList.add('hidden');
       root.querySelectorAll('[data-err]').forEach((el) => el.classList.add('hidden'));
 
+      const price = root.querySelector<HTMLInputElement>('#a06Price')!;
+      const capacity = root.querySelector<HTMLInputElement>('#a06Cap')!;
+      for (const field of [price, capacity]) {
+        if (!field.reportValidity()) return;
+      }
       btn.disabled = true;
       btn.textContent = 'Đang lưu...';
       try {
@@ -171,8 +181,8 @@ export async function renderServiceFormPage(ctx: RouteContext): Promise<void> {
           destinationId: root.querySelector<HTMLSelectElement>('#a06Dest')?.value ?? '',
           name: root.querySelector<HTMLInputElement>('#a06Name')?.value.trim() ?? '',
           serviceType: root.querySelector<HTMLInputElement>('#a06Type')?.value.trim() ?? '',
-          pricePerGuestVnd: Number(root.querySelector<HTMLInputElement>('#a06Price')?.value ?? '0'),
-          maxDailyCapacity: Number(root.querySelector<HTMLInputElement>('#a06Cap')?.value ?? '1'),
+          pricePerGuestVnd: price.valueAsNumber,
+          maxDailyCapacity: capacity.valueAsNumber,
           imageUrl: galleryCtrl.getMainImageUrl(),
           galleryUrls: galleryCtrl.getGalleryUrls(),
           description: root.querySelector<HTMLTextAreaElement>('#a06Desc')?.value.trim() ?? '',
@@ -180,7 +190,7 @@ export async function renderServiceFormPage(ctx: RouteContext): Promise<void> {
           expectedVersion: s?.version,
         });
         showToast(isEdit ? 'Đã cập nhật dịch vụ.' : 'Đã thêm dịch vụ mới.', 'success');
-        ctx.navigate('/quan-tri/dich-vu');
+        ctx.navigate('/admin/services');
       } catch (err) {
         if (isAppError(err)) {
           Object.entries(err.fieldErrors).forEach(([k, v]) => {

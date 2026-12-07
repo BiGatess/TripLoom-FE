@@ -37,9 +37,9 @@ export function evaluateRouteAccess(
   user: UserProfile | null,
   requestedFullPath: string,
 ): GuardResult {
-  // Tách biệt hoàn toàn phiên Quản trị/Nhân viên: khi đã đăng nhập Backoffice thì chỉ hoạt động trong /quan-tri
+  // Tách biệt hoàn toàn phiên Quản trị/Nhân viên: khi đã đăng nhập Backoffice thì chỉ hoạt động trong /admin
   if (policy.kind !== 'backoffice' && canUserAccessBackoffice(user)) {
-    return { allowed: false, action: 'redirect-home', targetUrl: '/quan-tri' };
+    return { allowed: false, action: 'redirect-home', targetUrl: '/admin' };
   }
 
   if (policy.kind === 'public') {
@@ -48,20 +48,20 @@ export function evaluateRouteAccess(
 
   if (policy.kind === 'guest-only') {
     if (!user) return { allowed: true };
-    const defaultTarget = canUserAccessBackoffice(user) ? '/quan-tri' : '/ca-nhan';
+    const defaultTarget = canUserAccessBackoffice(user) ? '/admin' : '/ca-nhan';
     return { allowed: false, action: 'redirect-home', targetUrl: defaultTarget };
   }
 
   if (!user) {
     if (policy.kind === 'backoffice') {
       const safeBoRedirect =
-        isValidInternalRedirect(requestedFullPath) && requestedFullPath.startsWith('/quan-tri')
+        isValidInternalRedirect(requestedFullPath) && requestedFullPath.startsWith('/admin')
           ? requestedFullPath
-          : '/quan-tri';
+          : '/admin';
       return {
         allowed: false,
         action: 'redirect-login',
-        loginUrl: `/quan-tri/dang-nhap?redirect=${encodeURIComponent(safeBoRedirect)}`,
+        loginUrl: `/admin/login?redirect=${encodeURIComponent(safeBoRedirect)}`,
       };
     }
 
@@ -109,17 +109,17 @@ export function resolvePostLoginDestination(user: UserProfile, redirectParam: st
   if (canUserAccessBackoffice(user)) {
     if (
       isValidInternalRedirect(redirectParam) &&
-      redirectParam.startsWith('/quan-tri') &&
-      !redirectParam.startsWith('/quan-tri/dang-nhap')
+      redirectParam.startsWith('/admin') &&
+      !redirectParam.startsWith('/admin/login')
     ) {
       return redirectParam;
     }
-    return '/quan-tri';
+    return '/admin';
   }
 
   if (isValidInternalRedirect(redirectParam)) {
-    // Không điều hướng người dùng thường vào /quan-tri sau khi đăng nhập
-    if (redirectParam.startsWith('/quan-tri')) {
+    // Không điều hướng người dùng thường vào /admin sau khi đăng nhập
+    if (redirectParam.startsWith('/admin')) {
       return '/ca-nhan';
     }
     return redirectParam;

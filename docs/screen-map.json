@@ -54,6 +54,7 @@
         "destinationsService"
       ],
       "implementationStatus": "implemented",
+      "backendIntegration": "group_3_catalog_postgresql_chrome_verified",
       "verificationStatus": "browser_and_build_verified"
     },
     {
@@ -80,6 +81,7 @@
         "favoritesService"
       ],
       "implementationStatus": "implemented",
+      "backendIntegration": "group_3_catalog_postgresql_chrome_verified",
       "verificationStatus": "browser_and_build_verified"
     },
     {
@@ -107,6 +109,7 @@
         "reviewsService"
       ],
       "implementationStatus": "implemented",
+      "backendIntegration": "groups_3_4_catalog_reviews_postgresql_chrome_verified",
       "verificationStatus": "browser_and_build_verified"
     },
     {
@@ -131,6 +134,7 @@
         "servicesService"
       ],
       "implementationStatus": "implemented",
+      "backendIntegration": "group_3_catalog_postgresql_chrome_verified",
       "verificationStatus": "unit_and_build_verified"
     },
     {
@@ -151,6 +155,7 @@
         "authService"
       ],
       "implementationStatus": "implemented",
+      "backendIntegration": "group_1_postgresql_chrome_verified",
       "verificationStatus": "browser_and_build_verified"
     },
     {
@@ -171,6 +176,7 @@
         "authService"
       ],
       "implementationStatus": "implemented",
+      "backendIntegration": "group_1_postgresql_chrome_verified",
       "verificationStatus": "unit_and_build_verified"
     },
     {
@@ -191,6 +197,7 @@
         "authService"
       ],
       "implementationStatus": "implemented",
+      "backendIntegration": "group_1_postgresql_chrome_verified",
       "verificationStatus": "unit_and_build_verified"
     },
     {
@@ -211,6 +218,7 @@
         "authService"
       ],
       "implementationStatus": "implemented",
+      "backendIntegration": "group_1_postgresql_chrome_verified",
       "verificationStatus": "unit_and_build_verified"
     },
     {
@@ -231,6 +239,7 @@
         "authService"
       ],
       "implementationStatus": "implemented",
+      "backendIntegration": "group_1_postgresql_chrome_verified",
       "verificationStatus": "unit_and_build_verified"
     },
     {
@@ -251,6 +260,7 @@
         "authService"
       ],
       "implementationStatus": "implemented",
+      "backendIntegration": "group_2_postgresql_chrome_verified",
       "verificationStatus": "unit_and_build_verified"
     },
     {
@@ -272,9 +282,9 @@
       ],
       "services": [
         "itinerariesService",
-        "bookingsService",
-        "profileService"
+        "bookingsService"
       ],
+      "apiIntegration": "Lịch trình lấy từ GET /itineraries. GET /bookings chờ nhóm 6. Mỗi phần hiển thị dữ liệu và xử lý lỗi riêng.",
       "implementationStatus": "implemented",
       "verificationStatus": "browser_and_build_verified"
     },
@@ -299,6 +309,7 @@
         "authService"
       ],
       "implementationStatus": "implemented",
+      "backendIntegration": "group_1_postgresql_chrome_verified",
       "verificationStatus": "unit_and_build_verified"
     },
     {
@@ -322,6 +333,7 @@
         "destinationsService"
       ],
       "implementationStatus": "implemented",
+      "backendIntegration": "group_5_postgresql_chrome_verified",
       "verificationStatus": "unit_and_build_verified"
     },
     {
@@ -346,6 +358,7 @@
         "itinerariesService"
       ],
       "implementationStatus": "implemented",
+      "backendIntegration": "group_5_postgresql_chrome_test_provider",
       "verificationStatus": "unit_and_build_verified"
     },
     {
@@ -372,6 +385,7 @@
         "chatService"
       ],
       "implementationStatus": "implemented",
+      "backendIntegration": "group_5_postgresql_chrome_test_provider",
       "verificationStatus": "browser_and_build_verified"
     },
     {
@@ -394,6 +408,7 @@
         "destinationsService"
       ],
       "implementationStatus": "implemented",
+      "backendIntegration": "group_5_postgresql_chrome_verified",
       "verificationStatus": "unit_and_build_verified"
     },
     {
@@ -415,6 +430,7 @@
         "itinerariesService"
       ],
       "implementationStatus": "implemented",
+      "backendIntegration": "group_5_postgresql_chrome_test_provider",
       "verificationStatus": "browser_and_build_verified"
     },
     {
@@ -439,6 +455,7 @@
         "itinerariesService"
       ],
       "implementationStatus": "implemented",
+      "backendIntegration": "group_5_postgresql_chrome_verified",
       "verificationStatus": "unit_and_build_verified"
     },
     {
@@ -460,6 +477,7 @@
         "itinerariesService"
       ],
       "implementationStatus": "implemented",
+      "backendIntegration": "group_5_postgresql_chrome_verified",
       "verificationStatus": "unit_and_build_verified"
     },
     {
@@ -505,6 +523,7 @@
         "favoritesService"
       ],
       "implementationStatus": "implemented",
+      "backendIntegration": "group_4_postgresql_chrome_verified",
       "verificationStatus": "unit_and_build_verified"
     },
     {
@@ -529,6 +548,7 @@
         "reviewsService"
       ],
       "implementationStatus": "implemented",
+      "backendIntegration": "group_4_postgresql_chrome_verified",
       "verificationStatus": "unit_and_build_verified"
     },
     {
@@ -656,7 +676,7 @@
       "name": "Tổng quan quản trị",
       "designPath": "a01_t_ng_quan_qu_n_tr_backofficeshell/code.html",
       "type": "page",
-      "route": "/quan-tri",
+      "route": "/admin",
       "roles": [
         "ADMIN",
         "STAFF"
@@ -678,7 +698,7 @@
       "name": "Quản lý danh mục du lịch",
       "designPath": "a02_qu_n_l_danh_m_c_du_l_ch/code.html",
       "type": "page",
-      "route": "/quan-tri/danh-muc",
+      "route": "/admin/categories",
       "roles": [
         "ADMIN"
       ],
@@ -693,6 +713,7 @@
         "adminCatalogService"
       ],
       "implementationStatus": "implemented",
+      "backendIntegration": "group_3_catalog_postgresql_chrome_verified",
       "verificationStatus": "unit_and_build_verified"
     },
     {
@@ -700,7 +721,7 @@
       "name": "Danh sách địa điểm quản trị",
       "designPath": "a03_danh_s_ch_a_i_m_qu_n_tr/code.html",
       "type": "page",
-      "route": "/quan-tri/dia-diem",
+      "route": "/admin/destinations",
       "roles": [
         "ADMIN",
         "STAFF_DESTINATION"
@@ -716,6 +737,7 @@
         "adminCatalogService"
       ],
       "implementationStatus": "implemented",
+      "backendIntegration": "group_3_catalog_postgresql_chrome_verified",
       "verificationStatus": "unit_and_build_verified"
     },
     {
@@ -723,7 +745,7 @@
       "name": "Thêm/sửa địa điểm",
       "designPath": "a04_th_m_s_a_a_i_m/code.html",
       "type": "page",
-      "route": "/quan-tri/dia-diem/them và /quan-tri/dia-diem/:id/sua",
+      "route": "/admin/destinations/new và /admin/destinations/:id/edit",
       "roles": [
         "ADMIN",
         "STAFF_DESTINATION"
@@ -737,6 +759,7 @@
         "adminCatalogService"
       ],
       "implementationStatus": "implemented",
+      "backendIntegration": "group_3_catalog_postgresql_chrome_verified",
       "verificationStatus": "unit_and_build_verified"
     },
     {
@@ -744,7 +767,7 @@
       "name": "Danh sách dịch vụ quản trị",
       "designPath": "a05_danh_s_ch_d_ch_v_qu_n_tr/code.html",
       "type": "page",
-      "route": "/quan-tri/dich-vu",
+      "route": "/admin/services",
       "roles": [
         "ADMIN",
         "STAFF_SERVICE"
@@ -760,6 +783,7 @@
         "adminCatalogService"
       ],
       "implementationStatus": "implemented",
+      "backendIntegration": "group_3_catalog_postgresql_chrome_verified",
       "verificationStatus": "unit_and_build_verified"
     },
     {
@@ -767,7 +791,7 @@
       "name": "Thêm/sửa dịch vụ",
       "designPath": "a06_th_m_s_a_d_ch_v/code.html",
       "type": "page",
-      "route": "/quan-tri/dich-vu/them và /quan-tri/dich-vu/:id/sua",
+      "route": "/admin/services/new và /admin/services/:id/edit",
       "roles": [
         "ADMIN",
         "STAFF_SERVICE"
@@ -781,6 +805,7 @@
         "adminCatalogService"
       ],
       "implementationStatus": "implemented",
+      "backendIntegration": "group_3_catalog_postgresql_chrome_verified",
       "verificationStatus": "unit_and_build_verified"
     },
     {
@@ -788,7 +813,7 @@
       "name": "Danh sách booking nội bộ",
       "designPath": "a07_danh_s_ch_booking_n_i_b/code.html",
       "type": "page",
-      "route": "/quan-tri/booking",
+      "route": "/admin/bookings",
       "roles": [
         "ADMIN",
         "STAFF_BOOKING"
@@ -810,7 +835,7 @@
       "name": "Chi tiết và hỗ trợ booking",
       "designPath": "a08_chi_ti_t_h_tr_booking/code.html",
       "type": "page",
-      "route": "/quan-tri/booking/:id",
+      "route": "/admin/bookings/:id",
       "roles": [
         "ADMIN",
         "STAFF_BOOKING"
@@ -832,7 +857,7 @@
       "name": "Kiểm duyệt đánh giá",
       "designPath": "a09_ki_m_duy_t_nh_gi/code.html",
       "type": "page",
-      "route": "/quan-tri/danh-gia",
+      "route": "/admin/reviews",
       "roles": [
         "ADMIN",
         "STAFF_REVIEW"
@@ -848,6 +873,7 @@
         "reviewsService"
       ],
       "implementationStatus": "implemented",
+      "backendIntegration": "group_4_postgresql_chrome_verified",
       "verificationStatus": "unit_and_build_verified"
     },
     {
@@ -855,7 +881,7 @@
       "name": "Thanh toán và các giao dịch SePay",
       "designPath": "a10_thanh_to_n_giao_d_ch_sepay/code.html",
       "type": "page",
-      "route": "/quan-tri/thanh-toan",
+      "route": "/admin/payments",
       "roles": [
         "ADMIN",
         "STAFF_PAYMENT_VIEW"
@@ -877,7 +903,7 @@
       "name": "Chi tiết giao dịch và đối soát",
       "designPath": "a11_chi_ti_t_giao_d_ch_i_so_t/code.html",
       "type": "page",
-      "route": "/quan-tri/giao-dich/:eventId",
+      "route": "/admin/transactions/:eventId",
       "roles": [
         "ADMIN",
         "STAFF_PAYMENT_VIEW"
@@ -899,7 +925,7 @@
       "name": "Danh sách nhân viên",
       "designPath": "a12_danh_s_ch_nh_n_vi_n/code.html",
       "type": "page",
-      "route": "/quan-tri/nhan-vien",
+      "route": "/admin/staff",
       "roles": [
         "ADMIN"
       ],
@@ -914,6 +940,7 @@
         "staffService"
       ],
       "implementationStatus": "implemented",
+      "backendIntegration": "group_2_postgresql_chrome_verified",
       "verificationStatus": "browser_and_build_verified"
     },
     {
@@ -921,7 +948,7 @@
       "name": "Thêm nhân viên",
       "designPath": "a13_th_m_nh_n_vi_n/code.html",
       "type": "page",
-      "route": "/quan-tri/nhan-vien/them",
+      "route": "/admin/staff/new",
       "roles": [
         "ADMIN"
       ],
@@ -934,6 +961,7 @@
         "staffService"
       ],
       "implementationStatus": "implemented",
+      "backendIntegration": "group_2_postgresql_chrome_verified",
       "verificationStatus": "unit_and_build_verified"
     },
     {
@@ -941,7 +969,7 @@
       "name": "Chi tiết và cập nhật nhân viên",
       "designPath": "a14_chi_ti_t_nh_n_vi_n_k_m_a15_quy_n_a16_kh_a_m/code.html",
       "type": "page",
-      "route": "/quan-tri/nhan-vien/:id",
+      "route": "/admin/staff/:id",
       "roles": [
         "ADMIN"
       ],
@@ -956,6 +984,7 @@
         "staffService"
       ],
       "implementationStatus": "implemented",
+      "backendIntegration": "group_2_postgresql_chrome_verified",
       "verificationStatus": "browser_and_build_verified"
     },
     {
@@ -976,6 +1005,7 @@
         "staffService"
       ],
       "implementationStatus": "implemented",
+      "backendIntegration": "group_2_postgresql_chrome_verified",
       "verificationStatus": "unit_and_build_verified"
     },
     {
@@ -995,6 +1025,7 @@
         "staffService"
       ],
       "implementationStatus": "implemented",
+      "backendIntegration": "group_2_postgresql_chrome_verified",
       "verificationStatus": "unit_and_build_verified"
     },
     {
@@ -1002,7 +1033,7 @@
       "name": "Nhật ký và chi tiết thay đổi",
       "designPath": "a17_nh_t_k_chi_ti_t_thay_i/code.html",
       "type": "page",
-      "route": "/quan-tri/nhat-ky",
+      "route": "/admin/audit-logs",
       "roles": [
         "ADMIN"
       ],
@@ -1016,6 +1047,7 @@
         "staffService"
       ],
       "implementationStatus": "implemented",
+      "backendIntegration": "group_2_postgresql_chrome_verified",
       "verificationStatus": "unit_and_build_verified"
     },
     {

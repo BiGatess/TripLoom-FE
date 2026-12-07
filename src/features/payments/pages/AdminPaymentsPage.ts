@@ -1,3 +1,4 @@
+import type { PaymentStatus, PaymentEventStatus } from '@/api/contracts';
 import type { RouteContext } from '@/app/router';
 import { sessionStore } from '@/app/session-store';
 import { toUserErrorMessage } from '@/api/errors';
@@ -18,7 +19,7 @@ export async function renderAdminPaymentsPage(ctx: RouteContext): Promise<void> 
   const main = renderBackofficeShell({
     container: ctx.container,
     activeNav: 'payments',
-    breadcrumbs: [{ label: 'Quản trị', href: '/quan-tri' }, { label: 'Thanh toán & đối soát SePay' }],
+    breadcrumbs: [{ label: 'Quản trị', href: '/admin' }, { label: 'Thanh toán & đối soát SePay' }],
     contentHtml: `
       <div class="flex flex-col gap-space-2">
         <div class="flex flex-wrap items-center justify-between gap-space-3">
@@ -39,11 +40,12 @@ export async function renderAdminPaymentsPage(ctx: RouteContext): Promise<void> 
           <button type="button" role="tab" data-pay-tab="events" class="min-h-[44px] px-space-4 rounded font-label text-label-md">Giao dịch nhận được (SePay)</button>
           <button type="button" role="tab" data-pay-tab="payments" class="min-h-[44px] px-space-4 rounded font-label text-label-md">Bản ghi Payment theo đơn</button>
         </div>
-        <form id="a10SearchForm" class="flex gap-2">
+        <form id="a10SearchForm" class="flex flex-wrap gap-2">
           <div class="relative flex items-center">
             <span class="material-symbols-outlined text-[20px] text-text-secondary absolute left-3.5 pointer-events-none" aria-hidden="true">search</span>
             <input id="a10Q" type="search" placeholder="Tìm mã GD, mã TT, nội dung..." class="min-h-[44px] pl-10 pr-3 rounded-xl border border-border bg-surface text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20" />
           </div>
+          <select id="a10Status" aria-label="Lọc trạng thái" class="rounded-xl border border-border bg-surface px-3"></select>
           <button type="submit" class="min-h-[44px] px-4 rounded-xl bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md shadow-sm">Tìm</button>
         </form>
       </div>
@@ -53,6 +55,20 @@ export async function renderAdminPaymentsPage(ctx: RouteContext): Promise<void> 
     `,
   });
 
+  const filter = main.querySelector<HTMLSelectElement>('#a10Status')!;
+  const labels: Record<PaymentStatus | PaymentEventStatus, string> = {
+    PENDING: 'Chờ thanh toán', PAID: 'Đã thanh toán', FAILED: 'Thất bại', NOT_REQUIRED: 'Miễn phí',
+    NEEDS_REVIEW: 'Cần đối soát', RECEIVED: 'Đã tiếp nhận', MATCHED: 'Đã khớp', IGNORED: 'Đã bỏ qua', RESOLVED: 'Đã xử lý bên ngoài',
+  };
+  function resetStatus() {
+    const options: (keyof typeof labels)[] = activeTab === 'payments'
+      ? ['PENDING', 'PAID', 'FAILED', 'NEEDS_REVIEW', 'NOT_REQUIRED']
+      : ['NEEDS_REVIEW', 'MATCHED', 'IGNORED', 'RESOLVED', 'RECEIVED'];
+    filter.replaceChildren(new Option('Mọi trạng thái', 'ALL'), ...options.map((key) => new Option(labels[key], key)));
+  }
+  resetStatus();
+  let revision = 0;
+  ctx.onCleanup(() => { revision++; });
   const syncTabs = () => {
     main.querySelectorAll<HTMLButtonElement>('[data-pay-tab]').forEach((btn) => {
       const selected = btn.dataset.payTab === activeTab;
@@ -64,6 +80,7 @@ export async function renderAdminPaymentsPage(ctx: RouteContext): Promise<void> 
   };
 
   const load = async () => {
+    const version = ++revision;
     syncTabs();
     const wrap = main.querySelector<HTMLElement>('#a10Table')!;
     const pag = main.querySelector<HTMLElement>('#a10Pag')!;
@@ -72,7 +89,8 @@ export async function renderAdminPaymentsPage(ctx: RouteContext): Promise<void> 
 
     try {
       if (activeTab === 'events') {
-        const res = await paymentsService.listAdminPaymentEvents({ query, page, pageSize: 10 });
+        const res = await paymentsService.listAdminPaymentEvents({ query, page, pageSize: 10, status: filter.value as PaymentEventStatus | 'ALL' });
+        if (version !== revision) return;
         if (res.items.length === 0) {
           finishAsyncRender(
             wrap,
@@ -122,7 +140,7 @@ export async function renderAdminPaymentsPage(ctx: RouteContext): Promise<void> 
                       <td class="px-space-4 py-space-3 text-label-sm text-text-secondary tabular-nums">${formatDateTimeVi(ev.occurredAt)}</td>
                       <td class="px-space-4 py-space-3">${renderPaymentEventStatusBadge(ev.status)}</td>
                       <td class="px-space-4 py-space-3 text-right">
-                        <a href="/quan-tri/giao-dich/${encodeURIComponent(ev.id)}" class="min-h-[40px] px-space-3 rounded border border-primary text-primary hover:bg-primary-light font-label text-label-sm inline-flex items-center">
+                        <a href="/admin/transactions/${encodeURIComponent(ev.id)}" class="min-h-[40px] px-space-3 rounded border border-primary text-primary hover:bg-primary-light font-label text-label-sm inline-flex items-center">
                           ${isAdmin ? 'Xem & đối soát' : 'Xem chi tiết'}
                         </a>
                       </td>
@@ -137,7 +155,8 @@ export async function renderAdminPaymentsPage(ctx: RouteContext): Promise<void> 
         );
         pag.innerHTML = renderPagination(res.page, res.totalPages, res.total);
       } else {
-        const res = await paymentsService.listAdminPayments({ query, page, pageSize: 10 });
+        const res = await paymentsService.listAdminPayments({ query, page, pageSize: 10, status: filter.value as PaymentStatus | 'ALL' });
+        if (version !== revision) return;
         if (res.items.length === 0) {
           finishAsyncRender(
             wrap,
@@ -200,6 +219,7 @@ export async function renderAdminPaymentsPage(ctx: RouteContext): Promise<void> 
         });
       });
     } catch (err) {
+      if (version !== revision) return;
       finishAsyncRender(wrap, renderErrorBanner(toUserErrorMessage(err), 'retryA10'));
       wrap.querySelector('#retryA10')?.addEventListener('click', () => void load());
     }
@@ -208,6 +228,7 @@ export async function renderAdminPaymentsPage(ctx: RouteContext): Promise<void> 
   main.querySelectorAll<HTMLButtonElement>('[data-pay-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
       activeTab = btn.dataset.payTab as 'events' | 'payments';
+      resetStatus();
       page = 1;
       void load();
     });

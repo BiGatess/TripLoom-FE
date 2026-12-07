@@ -101,11 +101,11 @@ npm ci
 
 ## Environment Variables
 
-Copy `.env.example` to `.env.local` for local configuration:
+For the local Django integration, use `.env` copied from `.env.example`. Local setup is in [the backend guide](../BE/README.md). Catalog endpoints, permissions, availability, and manual test steps are in [the Group 3 handover](../BE/docs/nhom-3.md).
 
 ```env
 # Data adapter mode: mock | api
-VITE_DATA_SOURCE=mock
+VITE_DATA_SOURCE=api
 
 # Backend Django REST API base URL (used when VITE_DATA_SOURCE=api)
 VITE_API_BASE_URL=http://localhost:8000/api/v1
@@ -115,7 +115,7 @@ VITE_CSRF_COOKIE_NAME=csrftoken
 VITE_CSRF_HEADER_NAME=X-CSRFToken
 
 # Enables floating developer simulation tools (mock mode only)
-VITE_ENABLE_DEV_TOOLS=true
+VITE_ENABLE_DEV_TOOLS=false
 ```
 
 Do not commit `.env` or `.env.local` files containing environment-specific secrets or endpoints.

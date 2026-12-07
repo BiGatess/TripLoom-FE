@@ -34,7 +34,11 @@ describe('Favorites idempotency, review moderation integrity & chat retry withou
 
     // Nhân viên NV001 kiểm duyệt công khai mà không sửa lời nhận xét hay số sao
     await authService.login({ email: 'ha.tran@triploom.vn', password: 'Staff@123' });
+    await expect(reviewsService.moderateReview('RV001', {
+      expectedUpdatedAt: '2000-01-01T00:00:00Z', status: 'HIDDEN', reason: 'Phiên bản đã cũ.',
+    })).rejects.toMatchObject({ code: 'CONFLICT' });
     const moderated = await reviewsService.moderateReview('RV001', {
+      expectedUpdatedAt: updated.updatedAt,
       status: 'PUBLISHED',
       reason: 'Nội dung phù hợp quy chuẩn cộng đồng.',
     });

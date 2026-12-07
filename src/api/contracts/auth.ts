@@ -43,6 +43,7 @@ export interface OtpChallengeState {
 export interface LoginRequest {
   email: string;
   password: string;
+  backoffice?: boolean;
 }
 
 export interface RegisterRequest {

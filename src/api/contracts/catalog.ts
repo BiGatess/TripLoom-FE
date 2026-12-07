@@ -1,6 +1,8 @@
 import type { ActiveStatus, PaginatedResponse, PaginationParams, ReviewStatus } from './common';
 
 export interface Category {
+  code?: string;
+  city?: string | null;
   id: string;
   slug: string;
   name: string;
@@ -101,6 +103,7 @@ export interface ReviewFilterParams extends PaginationParams {
 }
 
 export interface UpsertCategoryRequest {
+  city: string;
   name: string;
   description: string;
   status: ActiveStatus;
@@ -140,6 +143,7 @@ export interface UpsertReviewRequest {
 }
 
 export interface ModerateReviewRequest {
+  expectedUpdatedAt: string;
   status: 'PUBLISHED' | 'HIDDEN';
   reason: string;
 }

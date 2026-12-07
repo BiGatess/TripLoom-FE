@@ -178,117 +178,117 @@ const ROUTES: RouteDefinition[] = [
 
   // Backoffice (A01 - A17 + Cổng đăng nhập Quản trị riêng)
   {
-    pattern: '/quan-tri/dang-nhap',
+    pattern: '/admin/login',
     title: 'Đăng nhập Quản trị',
     policy: { kind: 'guest-only' },
     handler: async (ctx) => (await import('@/features/auth/pages/AdminLoginPage')).renderAdminLoginPage(ctx),
   },
   {
-    pattern: '/quan-tri',
+    pattern: '/admin',
     title: 'Tổng quan quản trị',
     policy: { kind: 'backoffice' },
     handler: async (ctx) =>
       (await import('@/features/admin-catalog/pages/AdminDashboardPage')).renderAdminDashboardPage(ctx),
   },
   {
-    pattern: '/quan-tri/danh-muc',
+    pattern: '/admin/categories',
     title: 'Quản lý danh mục',
     policy: { kind: 'backoffice', adminOnly: true },
     handler: async (ctx) => (await import('@/features/admin-catalog/pages/CategoriesPage')).renderCategoriesPage(ctx),
   },
   {
-    pattern: '/quan-tri/dia-diem',
+    pattern: '/admin/destinations',
     title: 'Quản lý địa điểm',
     policy: { kind: 'backoffice', permission: 'STAFF_DESTINATION' },
     handler: async (ctx) =>
       (await import('@/features/admin-catalog/pages/AdminDestinationsPage')).renderAdminDestinationsPage(ctx),
   },
   {
-    pattern: '/quan-tri/dia-diem/them',
+    pattern: '/admin/destinations/new',
     title: 'Thêm địa điểm',
     policy: { kind: 'backoffice', permission: 'STAFF_DESTINATION' },
     handler: async (ctx) =>
       (await import('@/features/admin-catalog/pages/DestinationFormPage')).renderDestinationFormPage(ctx),
   },
   {
-    pattern: '/quan-tri/dia-diem/:id/sua',
+    pattern: '/admin/destinations/:id/edit',
     title: 'Chỉnh sửa địa điểm',
     policy: { kind: 'backoffice', permission: 'STAFF_DESTINATION' },
     handler: async (ctx) =>
       (await import('@/features/admin-catalog/pages/DestinationFormPage')).renderDestinationFormPage(ctx),
   },
   {
-    pattern: '/quan-tri/dich-vu',
+    pattern: '/admin/services',
     title: 'Quản lý dịch vụ',
     policy: { kind: 'backoffice', permission: 'STAFF_SERVICE' },
     handler: async (ctx) =>
       (await import('@/features/admin-catalog/pages/AdminServicesPage')).renderAdminServicesPage(ctx),
   },
   {
-    pattern: '/quan-tri/dich-vu/them',
+    pattern: '/admin/services/new',
     title: 'Thêm dịch vụ',
     policy: { kind: 'backoffice', permission: 'STAFF_SERVICE' },
     handler: async (ctx) => (await import('@/features/admin-catalog/pages/ServiceFormPage')).renderServiceFormPage(ctx),
   },
   {
-    pattern: '/quan-tri/dich-vu/:id/sua',
+    pattern: '/admin/services/:id/edit',
     title: 'Chỉnh sửa dịch vụ',
     policy: { kind: 'backoffice', permission: 'STAFF_SERVICE' },
     handler: async (ctx) => (await import('@/features/admin-catalog/pages/ServiceFormPage')).renderServiceFormPage(ctx),
   },
   {
-    pattern: '/quan-tri/booking',
+    pattern: '/admin/bookings',
     title: 'Danh sách Booking nội bộ',
     policy: { kind: 'backoffice', permission: 'STAFF_BOOKING' },
     handler: async (ctx) => (await import('@/features/bookings/pages/AdminBookingsPage')).renderAdminBookingsPage(ctx),
   },
   {
-    pattern: '/quan-tri/booking/:id',
+    pattern: '/admin/bookings/:id',
     title: 'Chi tiết & hỗ trợ Booking',
     policy: { kind: 'backoffice', permission: 'STAFF_BOOKING' },
     handler: async (ctx) =>
       (await import('@/features/bookings/pages/AdminBookingDetailPage')).renderAdminBookingDetailPage(ctx),
   },
   {
-    pattern: '/quan-tri/danh-gia',
+    pattern: '/admin/reviews',
     title: 'Kiểm duyệt đánh giá',
     policy: { kind: 'backoffice', permission: 'STAFF_REVIEW' },
     handler: async (ctx) =>
       (await import('@/features/reviews/pages/ReviewModerationPage')).renderReviewModerationPage(ctx),
   },
   {
-    pattern: '/quan-tri/thanh-toan',
+    pattern: '/admin/payments',
     title: 'Thanh toán & giao dịch SePay',
     policy: { kind: 'backoffice', permission: 'STAFF_PAYMENT_VIEW' },
     handler: async (ctx) => (await import('@/features/payments/pages/AdminPaymentsPage')).renderAdminPaymentsPage(ctx),
   },
   {
-    pattern: '/quan-tri/giao-dich/:eventId',
+    pattern: '/admin/transactions/:eventId',
     title: 'Chi tiết giao dịch & đối soát',
     policy: { kind: 'backoffice', permission: 'STAFF_PAYMENT_VIEW' },
     handler: async (ctx) =>
       (await import('@/features/payments/pages/AdminPaymentDetailPage')).renderAdminPaymentDetailPage(ctx),
   },
   {
-    pattern: '/quan-tri/nhan-vien',
+    pattern: '/admin/staff',
     title: 'Quản lý nhân viên',
     policy: { kind: 'backoffice', adminOnly: true },
     handler: async (ctx) => (await import('@/features/staff/pages/StaffListPage')).renderStaffListPage(ctx),
   },
   {
-    pattern: '/quan-tri/nhan-vien/them',
+    pattern: '/admin/staff/new',
     title: 'Thêm nhân viên',
     policy: { kind: 'backoffice', adminOnly: true },
     handler: async (ctx) => (await import('@/features/staff/pages/StaffCreatePage')).renderStaffCreatePage(ctx),
   },
   {
-    pattern: '/quan-tri/nhan-vien/:id',
+    pattern: '/admin/staff/:id',
     title: 'Chi tiết nhân viên',
     policy: { kind: 'backoffice', adminOnly: true },
     handler: async (ctx) => (await import('@/features/staff/pages/StaffDetailPage')).renderStaffDetailPage(ctx),
   },
   {
-    pattern: '/quan-tri/nhat-ky',
+    pattern: '/admin/audit-logs',
     title: 'Nhật ký hệ thống',
     policy: { kind: 'backoffice', adminOnly: true },
     handler: async (ctx) => (await import('@/features/staff/pages/AuditLogPage')).renderAuditLogPage(ctx),
@@ -310,6 +310,22 @@ const ROUTES: RouteDefinition[] = [
 ];
 
 export function bootstrapApp(): void {
+  // Old bookmarks may still carry the pre-migration Vietnamese admin route.
+  const url = new URL(window.location.href);
+  const parts = url.pathname.split('/');
+  if (parts[1] === 'quan-tri') {
+    const sections: Record<string, string> = {
+      'dang-nhap': 'login', 'danh-muc': 'categories', 'dia-diem': 'destinations',
+      'dich-vu': 'services', 'booking': 'bookings', 'danh-gia': 'reviews',
+      'thanh-toan': 'payments', 'giao-dich': 'transactions', 'nhan-vien': 'staff', 'nhat-ky': 'audit-logs',
+    };
+    parts[1] = 'admin';
+    if (parts[2] && Object.hasOwn(sections, parts[2])) parts[2] = sections[parts[2]]!;
+    if (parts[3] === 'them') parts[3] = 'new';
+    if (parts[4] === 'sua') parts[4] = 'edit';
+    url.pathname = parts.join('/');
+    window.history.replaceState(null, '', url);
+  }
   const appEl = document.getElementById('app');
   if (!appEl) {
     throw new Error('Không tìm thấy phần tử gốc #app để khởi chạy ứng dụng.');

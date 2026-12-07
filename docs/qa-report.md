@@ -1,7 +1,7 @@
 # Báo cáo Kiểm thử, Sửa lỗi và Hoàn thiện Tương tác — TripLoom Frontend
 
 - **Thư mục dự án:** `F:\DATN CODE\FE`
-- **Thư mục thiết kế đối chiếu (chỉ đọc):** `C:\Users\Bi\Downloads\GIAO DIỆN`
+- **Thư mục thiết kế đối chiếu (chỉ đọc):** `%USERPROFILE%\Downloads\GIAO DIỆN`
 - **Ngày thực hiện:** `2026-11-25`
 - **Ngăn xếp công nghệ:** TypeScript `5.7` (`strict: true`, `noUncheckedIndexedAccess: true`), Vite `6.4`, HTML ngữ nghĩa, Tailwind CSS `3.4`, Vitest `2.1`
 - **Trình quản lý gói:** `npm` (xác định từ `package-lock.json`; sử dụng `npm.cmd` trên Windows PowerShell)
@@ -9,6 +9,13 @@
 ---
 
 ## 1. Kết quả chạy kiểm tra kỹ thuật (Typecheck, Lint, Test, Build)
+
+### Kiểm tra lại tích hợp nhóm 1–5 ngày 29/11/2026
+
+- Đối chiếu các lời gọi `httpRequest` trong adapter với URL resolver và phương thức của Django. Có 55/73 tổ hợp khớp gồm 12 tài khoản/hồ sơ, 9 nhân viên/nhật ký, 14 catalog, 7 yêu thích/đánh giá và 13 lập lịch trình. Hai thao tác sinh nháp và sinh preview trả lỗi có kiểm soát khi thiếu provider AI. [Bảng từng endpoint](api-contract.md)
+- `manage.py check`, `makemigrations --check --dry-run` và `migrate --check` đạt. Lệnh `manage.py test accounts staff catalog feedback planning qa.browser --noinput` đạt 49/49 trên database PostgreSQL kiểm thử riêng, gồm 5 kịch bản Chrome. Ca lập lịch trình kiểm tra bản đã lưu vẫn hiện trên trang cá nhân khi API đơn chưa có, và thử lại thành công sau một lần mất kết nối tới API phiên.
+- `npm.cmd run typecheck`, `npm.cmd test` (21/21) và `npm.cmd run build` với thư mục xuất tạm đều đạt. Chrome ghi nhận trang Vite local và bản build đều gọi Django lấy phiên, danh mục và địa điểm. Database phát triển tại thời điểm rà soát chưa có bản ghi catalog.
+- Django với cấu hình local đăng nhập SMTP Gmail thành công. Luồng gửi và kích hoạt nhân viên trong bài kiểm thử dùng hộp thư kiểm thử. Việc giao thư vào hộp thư nhân viên thật cần xác nhận riêng.
 
 | Hạng mục | Lệnh thực thi | Kết quả | Chi tiết |
 |---|---|---|---|
@@ -32,7 +39,7 @@ Toàn bộ **46 hạng mục** từ bộ thiết kế Google Stitch (`C00` + 45 
 - **Đặt dịch vụ & Thanh toán (`B01`–`B05`):**
   - `/dat-dich-vu/:serviceId` (`B01`), `/don-dich-vu` (`B02`), `/don-dich-vu/:bookingCode` (`B03`), `/thanh-toan/:bookingCode` (`B04`), `/thanh-toan/:bookingCode/ket-qua` (`B05`).
 - **Backoffice Quản trị & Nhân viên (`BackofficeShell` — `A01`–`A17`):**
-  - `/quan-tri` (`A01`), `/quan-tri/danh-muc` (`A02` kèm modal tạo/sửa), `/quan-tri/dia-diem` (`A03`), `/quan-tri/dia-diem/them` & `/quan-tri/dia-diem/:id/sua` (`A04`), `/quan-tri/dich-vu` (`A05`), `/quan-tri/dich-vu/them` & `/quan-tri/dich-vu/:id/sua` (`A06`), `/quan-tri/don-dich-vu` (`A07`), `/quan-tri/don-dich-vu/:bookingCode` (`A08`), `/quan-tri/danh-gia` (`A09` kèm drawer kiểm duyệt), `/quan-tri/thanh-toan` (`A11`), `/quan-tri/giao-dich/:eventId` (`A10`), `/quan-tri/ai-tri-thuc` (`A12`), `/quan-tri/nhan-vien` (`A13`), `/quan-tri/nhan-vien/them` (`A14`), `/quan-tri/nhan-vien/:staffCode` (`A13/A15/A16` kèm modal chỉnh quyền & khóa/mở khóa), `/quan-tri/nhat-ky` (`A17`).
+  - `/admin` (`A01`), `/admin/categories` (`A02` kèm modal tạo/sửa), `/admin/destinations` (`A03`), `/admin/destinations/new` & `/admin/destinations/:id/edit` (`A04`), `/admin/services` (`A05`), `/admin/services/new` & `/admin/services/:id/edit` (`A06`), `/admin/don-dich-vu` (`A07`), `/admin/don-dich-vu/:bookingCode` (`A08`), `/admin/reviews` (`A09` kèm drawer kiểm duyệt), `/admin/payments` (`A11`), `/admin/transactions/:eventId` (`A10`), `/admin/ai-tri-thuc` (`A12`), `/admin/staff` (`A13`), `/admin/staff/new` (`A14`), `/admin/staff/:staffCode` (`A13/A15/A16` kèm modal chỉnh quyền & khóa/mở khóa), `/admin/audit-logs` (`A17`).
 - **Trang trạng thái hệ thống (`X01`):**
   - Hiển thị nhất quán cho `403` (truy cập trái quyền), `404` (route hoặc tài nguyên không tồn tại) và `500` (lỗi không mong đợi qua error boundary của router).
 
@@ -91,7 +98,7 @@ Toàn bộ **46 hạng mục** từ bộ thiết kế Google Stitch (`C00` + 45 
 ## 5. Kiểm thử đã thực hiện (Tự động & Trình duyệt thực tế)
 
 ### 5.1. Bộ kiểm thử tự động Vitest (`tests/` — 7 file, 21 test case)
-1. `tests/otp.test.ts` (3 tests): Hiệu lực OTP 5 phút, chờ gửi lại 60 giây, khóa đợt 15 phút sau lần gửi thứ 5 (mã thứ 5 vẫn dùng được 5 phút), chống dò email ở quên mật khẩu.
+1. `tests/otp.test.ts` kiểm tra mã có hiệu lực 2 phút, hai lần gửi cách nhau ít nhất 60 giây và thời gian chờ 5 phút tính từ lần gửi thứ 5. Mã thứ 5 vẫn dùng được trong 2 phút. Luồng quên mật khẩu trả thông báo chung.
 2. `tests/booking-payment.test.ts` (3 tests): Chống tạo đơn trùng theo `Idempotency-Key`, hết hạn giữ chỗ 15 phút theo `expiresAt` không tự gia hạn, luồng đối soát SePay `NEEDS_REVIEW` → xác nhận thủ công sang `PAID`/`CONFIRMED`.
 3. `tests/itinerary.test.ts` (3 tests): Tạo lịch trình từ danh mục nội bộ, từ chối điểm dừng không còn khả dụng, tách biệt thay đổi nháp (`pendingDraftDays`) với bản đã lưu chính thức cho đến khi lưu hoặc khôi phục.
 4. `tests/favorites-reviews-chat.test.ts` (3 tests): Thêm/xóa yêu thích tường minh (idempotent), đánh giá mới/sửa luôn về `PENDING` và chỉ `APPROVED` mới tính điểm trung bình, thử lại tin nhắn chat lỗi không nhân đôi câu hỏi của người dùng.
@@ -103,12 +110,12 @@ Toàn bộ **46 hạng mục** từ bộ thiết kế Google Stitch (`C00` + 45 
 Đã khởi chạy máy chủ Vite và kiểm tra thực tế trên trình duyệt Chromium tích hợp qua các luồng và 3 kích thước khung nhìn (`1440×900`, `768×900`, `390×844`):
 - **Điều hướng & lịch sử trình duyệt:** Mở URL trực tiếp, tải lại trang (refresh), Back/Forward (`/` ↔ `/dia-diem` ↔ `/dia-diem/HA001`), và kiểm tra đường dẫn không tồn tại `/duong-dan-khong-ton-tai` hiển thị đúng trang `404` (`X01`).
 - **Tài nguyên & Console:** Toàn bộ ảnh SVG nội bộ trong `public/images/` hiển thị đầy đủ, không có request ảnh lỗi hay lỗi ngoại lệ chưa bắt trên giao diện.
-- **Xác thực & OTP:** Đăng ký tài khoản mới → chuyển tới `/dang-ky/xac-thuc`, xác nhận đồng hồ đếm ngược 5 phút và 60 giây gửi lại giữ nguyên thời hạn thực tế sau khi refresh trang; quên mật khẩu hiển thị thông báo chung chống dò email; đăng nhập khách hàng, quản trị viên và nhân viên.
+- **Xác thực & OTP:** Đăng ký tài khoản mới → chuyển tới `/dang-ky/xac-thuc`, kiểm tra đồng hồ hết hạn và thời điểm được gửi lại sau khi refresh trang. Luồng quên mật khẩu hiển thị thông báo chung chống dò email. Các mốc thời gian hiện hành được ghi ở mục 5.1.
 - **Khám phá, Yêu thích, Đánh giá & Dịch vụ:** Lọc theo khu vực, xóa chip lọc, chuyển trang phân trang tại `/dia-diem`; bấm Yêu thích phản hồi tức thì tại `/dia-diem/HA001`; gửi đánh giá chuyển về *"Chờ duyệt"*; kiểm tra nhập số khách không hợp lệ (`0`, `99`) tại `/dich-vu/SV001` hiển thị lỗi tại chỗ và khóa nút tiếp tục mà không nháy trang.
 - **Lập lịch trình, Lưu/Nháp & Chat AI:** Đi trọn 3 bước `/lap-lich-trinh` (cập nhật tóm tắt trực tiếp, chuyển bước ngay lần bấm đầu tiên) → `/de-xuat` → sinh lịch trình nháp AI; mở `/lich-trinh/LT001` sửa hoạt động qua drawer `U06`, kiểm tra thanh cảnh báo thay đổi nháp và khôi phục bản đã lưu thành công; kiểm tra modal nhân bản/xóa bằng phím `Escape` tại `/lich-trinh-cua-toi`; kiểm tra `/chat` tự đồng bộ URL `/chat/:conversationId` và hiển thị pill liên kết lịch trình.
 - **Đặt dịch vụ & Thanh toán:** Tạo đơn mới tại `/dat-dich-vu/SV001` → chuyển sang `/thanh-toan/:bookingCode` với đồng hồ 15 phút theo `expires_at`, kiểm tra khử trùng toast khi sao chép liên tiếp và kiểm tra nút *"Kiểm tra thanh toán"* đọc trạng thái qua service.
-- **Backoffice & Phân quyền RBAC:** Kiểm tra với `admin@triploom.vn` (`/quan-tri`, modal `/quan-tri/danh-muc`, cảnh báo hủy dữ liệu đang nhập tại `/quan-tri/dia-diem/them`, drawer `/quan-tri/danh-gia`, bộ lọc ngày tại `/quan-tri/nhat-ky`); kiểm tra với `yen.do@triploom.vn` (`STAFF_PAYMENT_VIEW`) xác nhận ẩn menu trái quyền, chế độ chỉ đọc thanh toán và chặn `403` khi mở trực tiếp `/quan-tri/nhan-vien` hoặc `/quan-tri/danh-muc`.
-- **Responsive (`1440×900`, `768×900`, `390×844`):** Xác nhận không tràn ngang toàn trang trên `/`, `/dia-diem`, `/lich-trinh/LT001` và `/quan-tri/thanh-toan`; bảng rộng cuộn ngang gọn trong `.table-scroll-wrap`; ngăn kéo menu di động ở cả 3 layout mở và đóng bằng phím `Escape` ổn định.
+- **Backoffice & Phân quyền RBAC:** Kiểm tra với `admin@triploom.vn` (`/admin`, modal `/admin/categories`, cảnh báo hủy dữ liệu đang nhập tại `/admin/destinations/new`, drawer `/admin/reviews`, bộ lọc ngày tại `/admin/audit-logs`); kiểm tra với `yen.do@triploom.vn` (`STAFF_PAYMENT_VIEW`) xác nhận ẩn menu trái quyền, chế độ chỉ đọc thanh toán và chặn `403` khi mở trực tiếp `/admin/staff` hoặc `/admin/categories`.
+- **Responsive (`1440×900`, `768×900`, `390×844`):** Xác nhận không tràn ngang toàn trang trên `/`, `/dia-diem`, `/lich-trinh/LT001` và `/admin/payments`; bảng rộng cuộn ngang gọn trong `.table-scroll-wrap`; ngăn kéo menu di động ở cả 3 layout mở và đóng bằng phím `Escape` ổn định.
 
 ---
 
@@ -125,5 +132,5 @@ Toàn bộ **46 hạng mục** từ bộ thiết kế Google Stitch (`C00` + 45 
 1. **Chưa kiểm thử trực tiếp với máy chủ Django thật:** Do phạm vi công việc chỉ thực hiện trên frontend (`F:\DATN CODE\FE`) và backend Python/Django phát triển độc lập, chế độ `VITE_DATA_SOURCE=api` hiện được xác minh thông qua bộ kiểm thử `tests/http-client-api-mode.test.ts` (giả lập phản hồi `fetch` chuẩn REST) thay vì chạy end-to-end với server Django sống. Khi ghép nối thực tế, cần đối chiếu tên trường và đường dẫn trong `docs/api-contract.md` cũng như cấu hình CORS/CSRF cookie của Django.
 2. **Dữ liệu giả lập ở chế độ `mock`:**
    - Gửi email OTP, sinh lịch trình/phản hồi Chat AI, ảnh QR chuyển khoản và sự kiện đối soát SePay hiện được mô phỏng cục bộ trong `src/mocks/` (kèm hộp công cụ `Dev Tools` chỉ bật ở môi trường phát triển).
-   - Mốc ngày mẫu của dữ liệu seed (lịch trình và nhật ký kiểm toán demo) đang đặt ở đầu năm `2027` (`2027-01-14` đến `2027-01-16`) để luôn nằm ở tương lai khi trình diễn khóa luận; khi lọc ngày tại `/quan-tri/nhat-ky` trên dữ liệu seed gốc, nên chọn khoảng ngày quanh `01/2027` hoặc thực hiện thao tác quản trị mới để sinh bản ghi theo ngày hiện tại.
+   - Mốc ngày mẫu của dữ liệu seed (lịch trình và nhật ký kiểm toán demo) đang đặt ở đầu năm `2027` (`2027-01-14` đến `2027-01-16`) để luôn nằm ở tương lai khi trình diễn khóa luận; khi lọc ngày tại `/admin/audit-logs` trên dữ liệu seed gốc, nên chọn khoảng ngày quanh `01/2027` hoặc thực hiện thao tác quản trị mới để sinh bản ghi theo ngày hiện tại.
 3. **Không có công cụ linter độc lập trong `package.json`:** Dự án hiện kiểm tra tĩnh bằng `tsc --noEmit` (`strict: true`); nếu nhóm phát triển muốn bổ sung quy tắc định dạng/style đồng nhất khi làm việc nhiều người, có thể cài thêm ESLint + Prettier trong một bước cấu hình riêng.

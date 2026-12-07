@@ -20,9 +20,12 @@ export const apiAdapter: DataSourceAdapter = {
   getProfile: () => httpRequest('/profile'),
   updateProfile: (req) => httpRequest('/profile', { method: 'PUT', body: req }),
 
+  listCities: () => httpRequest('/admin/cities'),
+  createCity: (name) => httpRequest('/admin/cities', { method: 'POST', body: { name } }),
   listCategories: (params) =>
     httpRequest('/categories', {
       query: {
+        city: params?.city,
         query: params?.query,
         include_hidden: params?.includeHidden,
         page: params?.page,
@@ -53,8 +56,8 @@ export const apiAdapter: DataSourceAdapter = {
     id
       ? httpRequest(`/admin/destinations/${encodeURIComponent(id)}`, { method: 'PUT', body: req })
       : httpRequest('/admin/destinations', { method: 'POST', body: req }),
-  toggleDestinationStatus: (id, status) =>
-    httpRequest(`/admin/destinations/${encodeURIComponent(id)}/status`, { method: 'PATCH', body: { status } }),
+  toggleDestinationStatus: (id, status, expectedVersion) =>
+    httpRequest(`/admin/destinations/${encodeURIComponent(id)}/status`, { method: 'PATCH', body: { status, expectedVersion } }),
   listServices: (params) =>
     httpRequest('/services', {
       query: {
@@ -76,8 +79,8 @@ export const apiAdapter: DataSourceAdapter = {
     id
       ? httpRequest(`/admin/services/${encodeURIComponent(id)}`, { method: 'PUT', body: req })
       : httpRequest('/admin/services', { method: 'POST', body: req }),
-  toggleServiceStatus: (id, status) =>
-    httpRequest(`/admin/services/${encodeURIComponent(id)}/status`, { method: 'PATCH', body: { status } }),
+  toggleServiceStatus: (id, status, expectedVersion) =>
+    httpRequest(`/admin/services/${encodeURIComponent(id)}/status`, { method: 'PATCH', body: { status, expectedVersion } }),
 
   listFavorites: () => httpRequest('/favorites'),
   addFavorite: (destinationId) =>
@@ -106,7 +109,7 @@ export const apiAdapter: DataSourceAdapter = {
     httpRequest(`/trip-requests/${encodeURIComponent(draftRequestId)}/generate-draft`, {
       method: 'POST',
       body: { selectedDestinationIds },
-      timeoutMs: 30_000,
+      timeoutMs: 85_000,
     }),
   getItinerary: (id) => httpRequest(`/itineraries/${encodeURIComponent(id)}`),
   listMyItineraries: (params) =>
@@ -121,11 +124,11 @@ export const apiAdapter: DataSourceAdapter = {
       method: 'PATCH',
       body: { dayNumber, action, expectedVersion },
     }),
-  previewRegenerateDay: (itineraryId, dayNumber, prompt) =>
+  previewRegenerateDay: (itineraryId, dayNumber, prompt, expectedVersion) =>
     httpRequest(`/itineraries/${encodeURIComponent(itineraryId)}/days/${dayNumber}/regenerate-preview`, {
       method: 'POST',
-      body: { prompt },
-      timeoutMs: 30_000,
+      body: { prompt, expectedVersion },
+      timeoutMs: 85_000,
     }),
   applyRegeneratedDay: (itineraryId, dayNumber, activities, expectedVersion) =>
     httpRequest(`/itineraries/${encodeURIComponent(itineraryId)}/days/${dayNumber}/apply-preview`, {
@@ -137,27 +140,27 @@ export const apiAdapter: DataSourceAdapter = {
       method: 'POST',
       body: { expectedVersion, title },
     }),
-  discardItineraryChanges: (itineraryId) =>
+  discardItineraryChanges: (itineraryId, expectedVersion) =>
     httpRequest(`/itineraries/${encodeURIComponent(itineraryId)}/discard-draft`, {
-      method: 'POST',
+      method: 'POST', body: { expectedVersion },
     }),
   cloneItinerary: (itineraryId, req) =>
     httpRequest(`/itineraries/${encodeURIComponent(itineraryId)}/clone`, { method: 'POST', body: req }),
-  deleteItinerary: (itineraryId) =>
-    httpRequest(`/itineraries/${encodeURIComponent(itineraryId)}`, { method: 'DELETE' }),
+  deleteItinerary: (itineraryId, expectedVersion) =>
+    httpRequest(`/itineraries/${encodeURIComponent(itineraryId)}`, { method: 'DELETE', body: { expectedVersion } }),
   listConversations: () => httpRequest('/chat/conversations'),
   createConversation: (itineraryId) =>
     httpRequest('/chat/conversations', { method: 'POST', body: { itineraryId: itineraryId ?? null } }),
-  sendChatMessage: (conversationId, content) =>
+  sendChatMessage: (conversationId, content, clientMessageId = crypto.randomUUID()) =>
     httpRequest(`/chat/conversations/${encodeURIComponent(conversationId)}/messages`, {
       method: 'POST',
-      body: { content },
-      timeoutMs: 30_000,
+      body: { content, clientMessageId },
+      timeoutMs: 85_000,
     }),
   retryChatMessage: (conversationId, failedUserMessageId) =>
     httpRequest(
       `/chat/conversations/${encodeURIComponent(conversationId)}/messages/${encodeURIComponent(failedUserMessageId)}/retry`,
-      { method: 'POST', timeoutMs: 30_000 },
+      { method: 'POST', timeoutMs: 85_000 },
     ),
 
   createBooking: (req) =>
@@ -168,7 +171,10 @@ export const apiAdapter: DataSourceAdapter = {
     }),
   listMyBookings: (params) =>
     httpRequest('/bookings', {
-      query: { query: params?.query, status: params?.status, page: params?.page, page_size: params?.pageSize },
+      query: {
+        query: params?.query, status: params?.status, service_date: params?.serviceDate,
+        service_id: params?.serviceId, page: params?.page, page_size: params?.pageSize,
+      },
     }),
   getMyBookingDetail: (bookingId) => httpRequest(`/bookings/${encodeURIComponent(bookingId)}`),
   cancelMyBooking: (bookingId, req) =>

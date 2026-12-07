@@ -1,7 +1,8 @@
 import type { RouteContext } from '@/app/router';
 import { isAppError, toUserErrorMessage } from '@/api/errors';
 import type { Category, TravelPace } from '@/api/contracts';
-import { PACE_LABELS, REGIONS } from '@/config/constants';
+import { categoryCities } from '@/features/destinations/city-category-select';
+import { PACE_LABELS } from '@/config/constants';
 import { destinationsService } from '@/features/destinations/destinations.service';
 import { profileService } from '@/features/profile/profile.service';
 import { tripPlanningService } from '@/features/trip-planning/trip-planning.service';
@@ -23,29 +24,38 @@ export async function renderTripWizardPage(ctx: RouteContext): Promise<void> {
   let step = 1;
   let categories: Category[] = [];
   const formState = {
-    region: ctx.query.get('region') || 'Đà Nẵng',
-    startDate: ctx.query.get('startDate') || '2027-01-15',
+    region: ctx.query.get('region') || '',
+    startDate: ctx.query.get('startDate') || new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date()),
     daysCount: Math.max(1, Number(ctx.query.get('days') || '3') || 3),
     partySize: Math.max(1, Number(ctx.query.get('guests') || '2') || 2),
-    budgetVnd: Math.max(0, Number(ctx.query.get('budget') || '3000000') || 3000000),
+    budgetVnd: Math.max(0, Number(ctx.query.get('budget') ?? '3000000')),
     categoryIds: [] as string[],
     pace: 'MODERATE' as TravelPace,
     notes: '',
   };
 
   try {
-    const [profile, catRes] = await Promise.all([
+    const previousId = ctx.query.get('draft_request');
+    const [profile, catRes, previous] = await Promise.all([
       profileService.getProfile(),
-      destinationsService.listCategories({ includeHidden: false, pageSize: 30 }),
+      destinationsService.categoryOptions(),
+      previousId ? tripPlanningService.getRecommendations(previousId) : Promise.resolve(null),
     ]);
-    categories = catRes.items;
+    categories = catRes;
+    if (!formState.region) formState.region = categoryCities(categories)[0] ?? '';
     // Hồ sơ gợi ý giá trị mặc định nếu URL chưa chỉ định tiêu chí riêng
     if (!ctx.query.get('guests')) formState.partySize = profile.preferences.defaultPartySize;
     if (!ctx.query.get('budget') && profile.preferences.defaultBudgetVnd !== null) {
       formState.budgetVnd = profile.preferences.defaultBudgetVnd;
     }
-    formState.categoryIds = [...profile.preferences.categoryIds];
+    formState.categoryIds = profile.preferences.categoryIds.filter(id => categories.some(c => c.id === id));
     formState.pace = profile.preferences.pace;
+    if (previous) {
+      const req = previous.request;
+      Object.assign(formState, { region: req.region, startDate: req.startDate, daysCount: req.daysCount,
+        partySize: req.partySize, budgetVnd: req.budgetVnd, pace: req.pace, notes: req.notes ?? '',
+        categoryIds: req.categoryIds.filter(id => categories.some(c => c.id === id)) });
+    }
   } catch (err) {
     root.innerHTML = renderErrorBanner(toUserErrorMessage(err));
     return;
@@ -101,7 +111,7 @@ export async function renderTripWizardPage(ctx: RouteContext): Promise<void> {
             <label class="flex flex-col gap-space-1">
               <span class="font-label text-label-md text-on-surface">Khu vực du lịch <span class="text-error">*</span></span>
               <select id="wizRegion" class="w-full min-h-[44px] px-space-4 rounded border border-border bg-surface text-body-md">
-                ${REGIONS.map(
+                ${categoryCities(categories).map(
                   (r) => `<option value="${escapeHtml(r)}" ${formState.region === r ? 'selected' : ''}>${escapeHtml(r)}</option>`,
                 ).join('')}
               </select>
@@ -157,7 +167,7 @@ export async function renderTripWizardPage(ctx: RouteContext): Promise<void> {
               <fieldset class="flex flex-col gap-space-2">
                 <legend class="font-label text-label-md text-on-surface">Danh mục sở thích cho chuyến này</legend>
                 <div class="flex flex-wrap gap-space-2">
-                  ${categories
+                  ${categories.filter(c => c.city === formState.region)
                     .map((c) => {
                       const checked = formState.categoryIds.includes(c.id);
                       return `
@@ -275,7 +285,10 @@ export async function renderTripWizardPage(ctx: RouteContext): Promise<void> {
         const reg = root.querySelector<HTMLSelectElement>('#wizRegion');
         const sd = root.querySelector<HTMLInputElement>('#wizStartDate');
         const dc = root.querySelector<HTMLInputElement>('#wizDays');
-        if (reg) formState.region = reg.value;
+        if (reg) {
+          formState.region = reg.value;
+          formState.categoryIds = formState.categoryIds.filter(id => categories.some(c => c.id === id && c.city === reg.value));
+        }
         if (sd) formState.startDate = sd.value;
         if (dc) formState.daysCount = Number(dc.value);
       } else if (step === 2) {

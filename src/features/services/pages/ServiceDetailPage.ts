@@ -13,7 +13,7 @@ import { formatDateVi, formatVnd } from '@/shared/utils/format';
 
 export async function renderServiceDetailPage(ctx: RouteContext): Promise<void> {
   const serviceId = ctx.params.id ?? '';
-  let selectedDate = ctx.query.get('date') || '2027-01-16';
+  let selectedDate = ctx.query.get('date') || new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
   const rawInitialGuests = Number(ctx.query.get('guests') || '2');
   let guestCount = Number.isInteger(rawInitialGuests) && rawInitialGuests >= 1 ? rawInitialGuests : 2;
 
@@ -202,6 +202,13 @@ export async function renderServiceDetailPage(ctx: RouteContext): Promise<void> 
           return;
         }
 
+        if (!avail.available) {
+          availBox.className = 'p-space-3 rounded-lg bg-warning-bg text-on-warning-bg font-body text-body-md';
+          availBox.textContent = avail.message || 'Dịch vụ không còn chỗ vào ngày đã chọn.';
+          proceedBtn.disabled = true;
+          return;
+        }
+
         if (!validInputs) {
           availBox.className = 'p-space-3 rounded-lg bg-surface-muted text-text-secondary font-body text-body-md';
           availBox.innerHTML = `Ngày ${formatDateVi(selectedDate)} hiện còn <strong>${avail.remainingCapacity}</strong> / ${avail.maxDailyCapacity} chỗ tham khảo.`;
@@ -223,7 +230,9 @@ export async function renderServiceDetailPage(ctx: RouteContext): Promise<void> 
       updateSummaryUi();
 
       dateInput.addEventListener('change', async () => {
-        selectedDate = dateInput.value;
+        const requestedDate = dateInput.value;
+        selectedDate = requestedDate;
+        avail = null;
         availabilityError = '';
         if (!/^\d{4}-\d{2}-\d{2}$/.test(selectedDate)) {
           updateSummaryUi();
@@ -232,8 +241,11 @@ export async function renderServiceDetailPage(ctx: RouteContext): Promise<void> 
         avail = null;
         updateSummaryUi();
         try {
-          avail = await servicesService.checkAvailability(svc.id, selectedDate);
+          const result = await servicesService.checkAvailability(svc.id, requestedDate);
+          if (requestedDate !== selectedDate) return;
+          avail = result;
         } catch (err) {
+          if (requestedDate !== selectedDate) return;
           availabilityError = toUserErrorMessage(err);
         }
         syncQuery();

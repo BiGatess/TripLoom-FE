@@ -1,3 +1,4 @@
+import { appEnv } from '@/config/env';
 import { canUserAccessBackoffice } from '@/app/route-guards';
 import { router } from '@/app/router';
 import { sessionStore } from '@/app/session-store';
@@ -37,7 +38,7 @@ const SOCIAL_LINKS: Array<{ label: string; svg: string }> = [
 export function renderSharedHeader(opts: SharedHeaderOptions = {}): string {
   const user = sessionStore.user;
   const isBackofficeUser = canUserAccessBackoffice(user);
-  const workspaceHref = isBackofficeUser ? '/quan-tri' : '/ca-nhan';
+  const workspaceHref = isBackofficeUser ? '/admin' : '/ca-nhan';
 
   const navItemClass = (active: boolean) =>
     active
@@ -150,8 +151,8 @@ export function renderSharedFooter(): string {
           <ul class="flex flex-col gap-2 font-body text-body-md">
             <li><a href="/dia-diem?region=%C4%90%C3%A0%20N%E1%BA%B5ng" class="text-text-secondary hover:text-primary no-underline transition-colors">Điểm đến Đà Nẵng</a></li>
             <li><a href="/dia-diem?region=H%E1%BB%99i%20An" class="text-text-secondary hover:text-primary no-underline transition-colors">Phố cổ Hội An</a></li>
-            <li><a href="/dia-diem?category=CAT02" class="text-text-secondary hover:text-primary no-underline transition-colors">Biển &amp; Nghỉ dưỡng</a></li>
-            <li><a href="/dia-diem?category=CAT01" class="text-text-secondary hover:text-primary no-underline transition-colors">Văn hóa &amp; Di sản</a></li>
+            <li><a href="/dia-diem?category=${appEnv.dataSource === 'api' ? 'bien-nghi-duong' : 'CAT02'}" class="text-text-secondary hover:text-primary no-underline transition-colors">Biển &amp; Nghỉ dưỡng</a></li>
+            <li><a href="/dia-diem?category=${appEnv.dataSource === 'api' ? 'pho-co-van-hoa' : 'CAT01'}" class="text-text-secondary hover:text-primary no-underline transition-colors">Văn hóa &amp; Di sản</a></li>
           </ul>
         </div>
 
@@ -192,7 +193,7 @@ export function renderSharedFooter(): string {
           <div class="flex items-center gap-3 tabular-nums">
             <span>VND (₫) · GMT+7</span>
             <span class="text-border">|</span>
-            <a href="/quan-tri/dang-nhap" class="hover:text-primary no-underline">Cổng Quản trị</a>
+            <a href="/admin/login" class="hover:text-primary no-underline">Cổng Quản trị</a>
           </div>
         </div>
       </div>

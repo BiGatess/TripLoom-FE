@@ -1,7 +1,7 @@
 import type { RouteContext } from '@/app/router';
 import { isAppError, toUserErrorMessage } from '@/api/errors';
 import type { ActiveStatus, Category, Destination } from '@/api/contracts';
-import { REGIONS } from '@/config/constants';
+import { bindCityCategories } from '@/features/destinations/city-category-select';
 import { adminCatalogService } from '@/features/admin-catalog/admin-catalog.service';
 import { destinationsService } from '@/features/destinations/destinations.service';
 import { renderErrorPage } from '@/features/system/pages/ErrorPage';
@@ -11,7 +11,6 @@ import { mountImageGalleryUploader } from '@/shared/components/ImageGalleryUploa
 import { openConfirmModal } from '@/shared/components/Modal';
 import { showToast } from '@/shared/components/Toast';
 import { bindImageFallbacks, escapeHtml } from '@/shared/utils/dom';
-import { STITCH_IMAGES } from '@/shared/utils/media';
 
 export async function renderDestinationFormPage(ctx: RouteContext): Promise<void> {
   const editId = ctx.params.id ?? null;
@@ -21,8 +20,8 @@ export async function renderDestinationFormPage(ctx: RouteContext): Promise<void
     container: ctx.container,
     activeNav: 'destinations',
     breadcrumbs: [
-      { label: 'Quản trị', href: '/quan-tri' },
-      { label: 'Địa điểm', href: '/quan-tri/dia-diem' },
+      { label: 'Quản trị', href: '/admin' },
+      { label: 'Địa điểm', href: '/admin/destinations' },
       { label: isEdit ? `Chỉnh sửa ${editId}` : 'Thêm địa điểm' },
     ],
     contentHtml: `<div id="a04Root">${renderLoadingSkeleton(2)}</div>`,
@@ -32,11 +31,14 @@ export async function renderDestinationFormPage(ctx: RouteContext): Promise<void
 
   try {
     const [catRes, existingDetail] = await Promise.all([
-      destinationsService.listCategories({ includeHidden: true, pageSize: 50 }),
+      destinationsService.categoryOptions(),
       editId ? destinationsService.getDetail(editId, { includeHiddenForAdmin: true }) : Promise.resolve(null),
     ]);
-    const categories: Category[] = catRes.items;
     const d: Destination | null = existingDetail?.destination ?? null;
+    const categories: Pick<Category, 'id' | 'name' | 'status' | 'slug' | 'city'>[] = [...catRes];
+    if (d && !categories.some(c => c.id === d.categoryId)) {
+      categories.push({ id: d.categoryId, name: d.categoryName, city: d.region, slug: '', status: 'HIDDEN' });
+    }
 
     root.innerHTML = `
       <div class="flex flex-col gap-space-6">
@@ -63,22 +65,14 @@ export async function renderDestinationFormPage(ctx: RouteContext): Promise<void
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-4">
               <label class="flex flex-col gap-space-1">
                 <span class="font-label text-label-md text-on-surface">Tỉnh / Thành phố <span class="text-error">*</span></span>
-                <select id="a04Region" class="w-full min-h-[44px] px-space-3 rounded border border-border bg-surface text-body-md">
-                  ${REGIONS.map((r) => `<option value="${escapeHtml(r)}" ${(d?.region ?? 'Đà Nẵng') === r ? 'selected' : ''}>${escapeHtml(r)}</option>`).join('')}
-                </select>
+                <select id="a04Region" class="w-full min-h-[44px] px-space-3 rounded border border-border bg-surface text-body-md"></select>
+                ${categories.some(c => c.city) ? '' : '<span class="text-text-secondary">Quản trị viên cần thêm thành phố và danh mục đang hoạt động trước.</span>'}
                 <span data-err="region" class="hidden text-body-md text-error"></span>
               </label>
 
               <label class="flex flex-col gap-space-1">
                 <span class="font-label text-label-md text-on-surface">Danh mục <span class="text-error">*</span></span>
-                <select id="a04Category" class="w-full min-h-[44px] px-space-3 rounded border border-border bg-surface text-body-md">
-                  ${categories
-                    .map(
-                      (c) =>
-                        `<option value="${escapeHtml(c.id)}" ${(d?.categoryId ?? categories[0]?.id) === c.id ? 'selected' : ''}>${escapeHtml(c.name)}${c.status === 'HIDDEN' ? ' (Đang ẩn)' : ''}</option>`,
-                    )
-                    .join('')}
-                </select>
+                <select id="a04Category" class="w-full min-h-[44px] px-space-3 rounded border border-border bg-surface text-body-md"></select>
                 <span data-err="categoryId" class="hidden text-body-md text-error"></span>
               </label>
             </div>
@@ -99,7 +93,7 @@ export async function renderDestinationFormPage(ctx: RouteContext): Promise<void
 
               <label class="flex flex-col gap-space-1">
                 <span class="font-label text-label-md text-on-surface">Giờ hoạt động</span>
-                <input id="a04Hours" type="text" value="${escapeHtml(d?.openingHours ?? '07:00 – 18:00 hằng ngày')}" class="w-full min-h-[44px] px-space-4 rounded border border-border bg-surface text-body-md" />
+                <input id="a04Hours" type="text" value="${escapeHtml(d?.openingHours ?? '')}" class="w-full min-h-[44px] px-space-4 rounded border border-border bg-surface text-body-md" />
               </label>
             </div>
 
@@ -133,9 +127,17 @@ export async function renderDestinationFormPage(ctx: RouteContext): Promise<void
     bindImageFallbacks(root);
 
     let isDirty = false;
+    const citySelect = root.querySelector<HTMLSelectElement>('#a04Region')!;
+    const categorySelect = root.querySelector<HTMLSelectElement>('#a04Category')!;
+    bindCityCategories(citySelect, categorySelect, categories, d?.region ?? '', d?.categoryId ?? '', 'form');
+    const save = root.querySelector<HTMLButtonElement>('#a04SaveBtn')!;
+    const syncSave = () => { save.disabled = !categorySelect.value; };
+    syncSave();
+    categorySelect.addEventListener('change', syncSave);
+    citySelect.addEventListener('change', syncSave);
     const galleryCtrl = mountImageGalleryUploader({
       container: root.querySelector<HTMLElement>('#a04GalleryMount')!,
-      initialMainUrl: d?.imageUrl ?? (isEdit ? STITCH_IMAGES.heroVietnam : ''),
+      initialMainUrl: d?.imageUrl ?? '',
       initialGalleryUrls: d?.galleryUrls,
       onChange: () => {
         isDirty = true;
@@ -151,7 +153,7 @@ export async function renderDestinationFormPage(ctx: RouteContext): Promise<void
     root.querySelectorAll<HTMLButtonElement>('[data-a04-cancel]').forEach((cancelBtn) => {
       cancelBtn.addEventListener('click', () => {
         if (!isDirty) {
-          ctx.navigate('/quan-tri/dia-diem');
+          ctx.navigate('/admin/destinations');
           return;
         }
         openConfirmModal({
@@ -160,7 +162,7 @@ export async function renderDestinationFormPage(ctx: RouteContext): Promise<void
           confirmLabel: 'Rời trang & hủy thay đổi',
           destructive: true,
           onConfirm: () => {
-            ctx.navigate('/quan-tri/dia-diem');
+            ctx.navigate('/admin/destinations');
           },
         });
       });
@@ -174,7 +176,7 @@ export async function renderDestinationFormPage(ctx: RouteContext): Promise<void
       alertEl?.classList.add('hidden');
       root.querySelectorAll('[data-err]').forEach((el) => el.classList.add('hidden'));
 
-      const mainImageUrl = galleryCtrl.getMainImageUrl() || STITCH_IMAGES.heroVietnam;
+      const mainImageUrl = galleryCtrl.getMainImageUrl();
       const rawCost = root.querySelector<HTMLInputElement>('#a04Cost')?.value.trim() ?? '';
       const estimatedCostVnd = rawCost === '' ? null : Number(rawCost);
 
@@ -183,7 +185,7 @@ export async function renderDestinationFormPage(ctx: RouteContext): Promise<void
       try {
         await adminCatalogService.upsertDestination(editId, {
           name: root.querySelector<HTMLInputElement>('#a04Name')?.value.trim() ?? '',
-          region: root.querySelector<HTMLSelectElement>('#a04Region')?.value ?? 'Đà Nẵng',
+          region: root.querySelector<HTMLSelectElement>('#a04Region')?.value ?? '',
           categoryId: root.querySelector<HTMLSelectElement>('#a04Category')?.value ?? '',
           address: root.querySelector<HTMLInputElement>('#a04Address')?.value.trim() ?? '',
           description: root.querySelector<HTMLTextAreaElement>('#a04Desc')?.value.trim() ?? '',
@@ -195,7 +197,7 @@ export async function renderDestinationFormPage(ctx: RouteContext): Promise<void
           expectedVersion: d?.version,
         });
         showToast(isEdit ? 'Đã cập nhật địa điểm thành công.' : 'Đã thêm địa điểm mới.', 'success');
-        ctx.navigate('/quan-tri/dia-diem');
+        ctx.navigate('/admin/destinations');
       } catch (err) {
         if (isAppError(err)) {
           Object.entries(err.fieldErrors).forEach(([k, v]) => {
